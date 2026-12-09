@@ -49,6 +49,18 @@ function noiseHit(ctx: AudioContext, out: AudioNode, filter: BiquadFilterType, f
   n.stop(ctx.currentTime + dur + 0.05);
 }
 
+/** 종소리: 배음이 어긋난 사인파 몇 개가 천천히 사라짐 */
+function bell(ctx: AudioContext, out: AudioNode, f: number, peak: number, dur: number, at: number) {
+  for (const [ratio, amp] of [[1, 1], [2.76, 0.35], [5.4, 0.15], [0.5, 0.4]] as const) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = f * ratio;
+    o.connect(env(ctx, out, peak * amp, 0.004, dur / (ratio > 1 ? ratio * 0.7 : 1), at));
+    o.start(at);
+    o.stop(at + dur + 0.1);
+  }
+}
+
 const semis = (p = 0) => Math.pow(2, p / 12);
 
 export const SYNTHS: Record<string, Synth> = {
@@ -96,11 +108,22 @@ export const SYNTHS: Record<string, Synth> = {
     tone(ctx, out, 'sawtooth', 220, 40, 0.15, 0.8);
     noiseHit(ctx, out, 'lowpass', 800, 100, 0.25, 0.6);
   },
+  // 승리: 낮은 종(징) 한 번 → 느린 A단조 아르페지오 → 3도 없는 빈 5도로 마무리 (어둡지만 끝난 느낌)
   win: (ctx, out) => {
-    [392, 494, 587, 784].forEach((f, i) => tone(ctx, out, 'triangle', f, f, 0.16, 0.5, ctx.currentTime + i * 0.12));
+    const t = ctx.currentTime;
+    bell(ctx, out, 55, 0.5, 3.5, t);
+    tone(ctx, out, 'sine', 110, 108, 0.25, 2.5, t);
+    [220, 261.6, 329.6, 392].forEach((f, i) => bell(ctx, out, f, 0.13, 1.6, t + 0.35 + i * 0.28));
+    bell(ctx, out, 220, 0.12, 3, t + 1.6);
+    bell(ctx, out, 329.6, 0.1, 3, t + 1.6);
+    bell(ctx, out, 440, 0.07, 3, t + 1.6);
   },
+  // 패배: 낮게 가라앉는 불협화음
   lose: (ctx, out) => {
-    [330, 294, 262, 196].forEach((f, i) => tone(ctx, out, 'triangle', f, f * 0.98, 0.16, 0.6, ctx.currentTime + i * 0.2));
+    const t = ctx.currentTime;
+    bell(ctx, out, 49, 0.5, 4, t);
+    [196, 185, 155.6, 146.8].forEach((f, i) => tone(ctx, out, 'triangle', f, f * 0.97, 0.12, 1.2, t + 0.3 + i * 0.45));
+    tone(ctx, out, 'sawtooth', 73.4, 55, 0.06, 2.5, t + 1.5);
   },
 };
 
