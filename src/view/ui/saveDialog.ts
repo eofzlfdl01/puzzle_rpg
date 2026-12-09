@@ -107,7 +107,20 @@ export function openSaveDialog(onImported: () => void): void {
   });
 
   $('[data-load]').addEventListener('click', () => {
-    const r = importCode($<HTMLTextAreaElement>('[data-input]').value, state.inv.bagSize);
+    const text = $<HTMLTextAreaElement>('[data-input]').value.trim();
+    // 테스트용 코드: 주문서 3종 99장씩 + 강화 비용용 골드
+    if (text === '주문서99' || text.toLowerCase() === 'scroll99') {
+      const m = state.save.materials;
+      m.enhance += 99;
+      m.protect += 99;
+      m.downProtect += 99;
+      state.save.gold += 20000;
+      state.persist();
+      close();
+      onImported();
+      return;
+    }
+    const r = importCode(text, state.inv.bagSize);
     if (!r.ok) return msg(r.reason, false);
     if (!window.confirm('지금 진행 상황을 이 저장으로 바꿀까요? 되돌릴 수 없습니다.')) return;
     state.replace(r.data);
