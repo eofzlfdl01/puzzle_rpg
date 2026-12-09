@@ -17,6 +17,10 @@
 
     "monster_ghoul": { "file": "images/monster_ghoul.png", "fallback": "monster:ghoul" },
     "monster_ghoul_eyes": { "file": "images/monster_ghoul_eyes.png", "fallback": "eyes:ghoul" },
+    "monster_skeleton": { "file": "images/monster_skeleton.png", "fallback": "monster:skeleton" },
+    "monster_skeleton_eyes": { "file": "images/monster_skeleton_eyes.png", "fallback": "eyes:skeleton" },
+    "monster_crow": { "file": "images/monster_crow.png", "fallback": "monster:crow" },
+    "monster_crow_eyes": { "file": "images/monster_crow_eyes.png", "fallback": "eyes:crow" },
 
     "bg_ch1": { "file": "images/bg_ch1.png", "fallback": "bg:graveyard" },
     "fog": { "file": "images/fog.png", "fallback": "fx:fog" },
@@ -38,6 +42,11 @@
     "sfx_heal": { "file": "sounds/heal.mp3", "fallback": "heal" },
     "sfx_gauge": { "file": "sounds/gauge.mp3", "fallback": "gauge" },
     "sfx_death": { "file": "sounds/death.mp3", "fallback": "death" },
+    "sfx_heartbeat": { "file": "sounds/heartbeat.mp3", "fallback": "heartbeat" },
+    "sfx_ultimate": { "file": "sounds/ultimate.mp3", "fallback": "ultimate" },
+    "sfx_execute": { "file": "sounds/execute.mp3", "fallback": "execute" },
+    "sfx_enter": { "file": "sounds/enter.mp3", "fallback": "enter" },
+    "sfx_timeout": { "file": "sounds/timeout.mp3", "fallback": "timeout" },
     "sfx_win": { "file": "sounds/win.mp3", "fallback": "win" },
     "sfx_lose": { "file": "sounds/lose.mp3", "fallback": "lose" },
     "bgm_battle": { "file": "sounds/bgm_battle.mp3", "fallback": "drone", "loop": true }

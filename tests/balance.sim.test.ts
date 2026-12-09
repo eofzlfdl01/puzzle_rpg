@@ -1,92 +1,74 @@
 /**
  * 밸런스 시뮬레이터 (일반 테스트에서는 건너뜀).
- * 실행:  $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts
- * 주인공도 AI가 대신 둔다 (실수 확률로 사람 실력을 흉내).
+ * 실행:  $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts --silent=false
+ * 주인공도 AI가 대신 둔다 (실수 확률로 사람 실력을 흉내). 필살기는 게이지가 차면 바로 사용.
  */
 import { describe, it } from 'vitest';
 import { chooseMove } from '../src/core/ai/ai';
 import { Battle } from '../src/core/combat/Battle';
-import { makeParticipant, type AiProfile, type BaseStats } from '../src/core/combat/participant';
-import { DEFAULT_CONFIG } from '../src/core/config';
-import heroData from '../src/data/hero.json';
-import monstersData from '../src/data/monsters.json';
+import type { BattleEvent } from '../src/core/combat/events';
+import { ENCOUNTERS, MONSTERS, makeHero, makeMonster } from '../src/core/data';
 
-type MonsterData = { name: string; visual: string; stats: BaseStats; ai: AiProfile };
+interface Stats {
+  wins: number;
+  heroTurns: number;
+  hpLeft: number;
+  moves: number;
+  matches: number;
+  maxMatches: number;
+  extra: number;
+  heroUlts: number;
+  enemyUlts: number;
+}
 
-describe.runIf(import.meta.env.VITE_SIM)('연쇄·추가 턴 빈도 튜닝', () => {
-  it('refillAvoidMatch별 비교', () => {
-    const mon = (monstersData as Record<string, MonsterData>).ghoul;
-    const lines: string[] = [];
-    for (const avoid of [0.5, 0.7, 0.85]) {
-      const config = structuredClone(DEFAULT_CONFIG);
-      config.balance.board.refillAvoidMatch = avoid;
-      const counts: number[] = [];
-      const biggest: number[] = [];
-      let extra = 0;
-      for (let seed = 1; seed <= 300; seed++) {
-        const battle = new Battle({
-          seed,
-          config,
-          participants: [
-            makeParticipant({ id: 'hero', name: 'hero', team: 'player', stats: heroData.stats, controller: 'ai', ai: { mistakeChance: 0.35, topN: 3 }, visual: 'hero' }),
-            makeParticipant({ id: 'e1', name: 'e', team: 'enemy', stats: mon.stats, controller: 'ai', ai: mon.ai, visual: mon.visual }),
-          ],
-        });
-        for (let i = 0; i < 200 && !battle.winner; i++) {
-          battle.beginTurn();
-          const m = chooseMove(battle, battle.active, battle.aiRng);
-          const ev = m ? battle.tryMove(m)! : battle.skipTurn();
-          const groups = ev.flatMap((e) => (e.kind === 'cascade' ? e.groups : []));
-          if (!m) continue;
-          if (ev.some((e) => e.kind === 'extraTurn')) extra++;
-          counts.push(groups.length);
-          biggest.push(Math.max(...groups.map((g) => g.group.cells.length)));
-        }
+function simulate(waves: string[], N = 300): Stats {
+  const s: Stats = { wins: 0, heroTurns: 0, hpLeft: 0, moves: 0, matches: 0, maxMatches: 0, extra: 0, heroUlts: 0, enemyUlts: 0 };
+  for (let seed = 1; seed <= N; seed++) {
+    const hero = makeHero();
+    hero.ai = { mistakeChance: 0.35, topN: 3 };
+    const mons = waves.map((k, i) => makeMonster(k, i));
+    const battle = new Battle({ seed, participants: [hero, mons[0]], reserves: mons.slice(1) });
+    for (let i = 0; i < 600 && !battle.winner; i++) {
+      battle.beginTurn();
+      const actor = battle.active;
+      if (actor.id === 'hero') s.heroTurns++;
+      if (battle.canUseUltimate(actor)) {
+        battle.useUltimate();
+        if (actor.id === 'hero') s.heroUlts++;
+        else s.enemyUlts++;
+        if (battle.winner) break;
       }
-      const n = counts.length;
-      const pct = (f: (i: number) => boolean) => `${((counts.filter((_, i) => f(i)).length / n) * 100).toFixed(0)}%`.padStart(4);
-      const avg = counts.reduce((a, b) => a + b, 0) / n;
-      lines.push(
-        `회피 ${String(avoid).padEnd(4)} | 평균 매치 ${avg.toFixed(2)} | 최대 ${Math.max(...counts)} | 10↑ ${pct((i) => counts[i] >= 10)}` +
-          ` | 5개 모양 ${pct((i) => biggest[i] >= 5)} | 실제 추가 턴 ${((extra / n) * 100).toFixed(0)}%`,
-      );
+      const m = chooseMove(battle, actor, battle.aiRng);
+      const ev: BattleEvent[] = m ? battle.tryMove(m)! : battle.skipTurn();
+      const n = ev.filter((e) => e.kind === 'cascade').reduce((a, e) => a + (e.kind === 'cascade' ? e.groups.length : 0), 0);
+      s.moves++;
+      s.matches += n;
+      s.maxMatches = Math.max(s.maxMatches, n);
+      if (ev.some((e) => e.kind === 'extraTurn')) s.extra++;
     }
-    console.log(lines.join('\n'));
-  }, 120_000);
-});
+    if (battle.winner === 'player') {
+      s.wins++;
+      s.hpLeft += hero.hp / hero.stats.maxHp;
+    }
+  }
+  return s;
+}
+
+function report(label: string, s: Stats, N = 300): string {
+  const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+  return (
+    `[${label}] 승률 ${pct(s.wins / N)} | 내 턴 ${(s.heroTurns / N).toFixed(1)} | 남은 체력 ${pct(s.hpLeft / Math.max(s.wins, 1))}` +
+    ` | 매치/수 ${(s.matches / s.moves).toFixed(2)} (최대 ${s.maxMatches}) | 추가 턴 ${pct(s.extra / s.moves)}` +
+    ` | 필살기 나 ${(s.heroUlts / N).toFixed(1)} · 적 ${(s.enemyUlts / N).toFixed(1)}회`
+  );
+}
 
 describe.runIf(import.meta.env.VITE_SIM)('밸런스 시뮬레이션', () => {
-  for (const [key, mon] of Object.entries(monstersData as Record<string, MonsterData>)) {
-    it(`주인공 vs ${mon.name}`, () => {
-      const N = 300;
-      let wins = 0;
-      let heroTurns = 0;
-      let hpLeft = 0;
-      for (let seed = 1; seed <= N; seed++) {
-        const battle = new Battle({
-          seed,
-          participants: [
-            makeParticipant({ id: 'hero', name: 'hero', team: 'player', stats: heroData.stats, controller: 'ai', ai: { mistakeChance: 0.35, topN: 3 }, visual: 'hero' }),
-            makeParticipant({ id: 'e1', name: key, team: 'enemy', stats: mon.stats, controller: 'ai', ai: mon.ai, visual: mon.visual }),
-          ],
-        });
-        let turns = 0;
-        for (let i = 0; i < 400 && !battle.winner; i++) {
-          battle.beginTurn();
-          if (battle.active.id === 'hero') turns++;
-          const m = chooseMove(battle, battle.active, battle.aiRng);
-          if (m) battle.tryMove(m);
-          else battle.skipTurn();
-        }
-        if (battle.winner === 'player') {
-          wins++;
-          hpLeft += battle.get('hero').hp / battle.get('hero').stats.maxHp;
-        }
-        heroTurns += turns;
-      }
-      console.log(
-        `[${mon.name}] 승률 ${((wins / N) * 100).toFixed(0)}%  평균 내 턴 ${(heroTurns / N).toFixed(1)}  이겼을 때 남은 체력 ${((hpLeft / Math.max(wins, 1)) * 100).toFixed(0)}%`,
-      );
-    }, 120_000);
-  }
+  it('몬스터 1:1', () => {
+    console.log(Object.entries(MONSTERS).map(([k, m]) => report(`vs ${m.name}`, simulate([k]))).join('\n'));
+  }, 120_000);
+
+  it('연전 전체', () => {
+    console.log(Object.entries(ENCOUNTERS).map(([, e]) => report(e.name, simulate(e.waves))).join('\n'));
+  }, 120_000);
 });

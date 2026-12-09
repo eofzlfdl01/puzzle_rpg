@@ -1,8 +1,10 @@
 {
+  "_설명": "role: speedy(속공) / tank(탱커) / brawler(강타) / disruptor(방해). ai.mistakeChance: 일부러 차선책을 고를 확률",
   "ghoul": {
     "name": "구울",
     "role": "brawler",
     "visual": "ghoul",
+    "ultimate": "ghoul_feast",
     "stats": {
       "maxHp": 100,
       "atk": 24,
@@ -13,9 +15,40 @@
       "critDamage": 1.5,
       "lifesteal": 0
     },
-    "ai": {
-      "mistakeChance": 0.4,
-      "topN": 4
-    }
+    "ai": { "mistakeChance": 0.4, "topN": 4 }
+  },
+  "skeleton_soldier": {
+    "name": "해골 병사",
+    "role": "tank",
+    "visual": "skeleton",
+    "ultimate": "skeleton_bonewall",
+    "stats": {
+      "maxHp": 80,
+      "atk": 18,
+      "mag": 4,
+      "def": 24,
+      "speed": 7,
+      "critChance": 0.05,
+      "critDamage": 1.5,
+      "lifesteal": 0
+    },
+    "ai": { "mistakeChance": 0.4, "topN": 4 }
+  },
+  "corpse_crow": {
+    "name": "시체 까마귀",
+    "role": "speedy",
+    "visual": "crow",
+    "ultimate": "crow_swarm",
+    "stats": {
+      "maxHp": 60,
+      "atk": 16,
+      "mag": 8,
+      "def": 2,
+      "speed": 14,
+      "critChance": 0.15,
+      "critDamage": 1.5,
+      "lifesteal": 0
+    },
+    "ai": { "mistakeChance": 0.45, "topN": 4 }
   }
 }

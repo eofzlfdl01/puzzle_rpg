@@ -38,10 +38,12 @@ $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts --silent=false
 
 ## 밸런스 JSON
 
-- `balance.json` — 합체 배율, 방어 상수, 마법 방어 무시율, 추가 턴 조건, 스테이지 규칙
-- `blocks.json` — 블록별 효과·위력·단계 이름
-- `hero.json` — 주인공 기본 능력치
-- `monsters.json` — 몬스터 능력치와 AI 실수 확률
+- `balance.json` — 터지는 모양, 새 블록 연쇄 억제율, 합체 배율, 방어 상수, 마법 방어 무시율, 추가 턴 조건, 제한 시간, 스테이지 규칙
+- `blocks.json` — 블록별 효과·위력·단계 이름 (해골 위력 = 게이지 충전량)
+- `hero.json` — 주인공 기본 능력치와 필살기
+- `monsters.json` — 몬스터 능력치, 필살기, AI 실수 확률
+- `ultimates.json` — 필살기 효과
+- `encounters.json` — 연전 구성 (4단계에서 챕터·스테이지로 대체)
 
 ## GitHub Pages 배포 (아이폰 테스트용)
 

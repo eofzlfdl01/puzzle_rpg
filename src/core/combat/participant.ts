@@ -40,6 +40,8 @@ export interface Participant {
   ai?: AiProfile;
   /** 화면에서 쓸 외형 키 */
   visual: string;
+  /** 필살기 id (ultimates.json). TODO(3단계): 주인공은 목걸이에서 결정 */
+  ultimate: string;
 }
 
 export type BaseStats = Omit<Stats, 'blockBonus' | 'damageTakenReduction'> &
@@ -62,9 +64,10 @@ export function makeParticipant(opts: {
   controller: ControllerKind;
   ai?: AiProfile;
   visual: string;
+  ultimate?: string;
 }): Participant {
   const stats = makeStats(opts.stats);
-  return { ...opts, stats, hp: stats.maxHp, shield: 0, gauge: 0 };
+  return { ...opts, ultimate: opts.ultimate ?? 'strike', stats, hp: stats.maxHp, shield: 0, gauge: 0 };
 }
 
 export const isAlive = (p: Participant) => p.hp > 0;

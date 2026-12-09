@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { Intent } from '../core/ai/ai';
 import type { Participant } from '../core/combat/participant';
 import type { Layout } from './layout';
 import { COLORS, FONT, FONT_SERIF } from './theme';
@@ -18,11 +19,15 @@ interface Panel {
   marker: Phaser.GameObjects.Text;
   right: boolean;
   maxHp: number;
+  x: number;
 }
 
-/** 체력바·쉴드·해골 게이지 */
+/** 체력바·쉴드·해골 게이지·적의 노림수 */
 export class HudView {
+  /** 참가자 id → 패널. TODO(멀티): 플레이어가 여러 명이면 왼쪽 패널을 세로로 쌓는다 */
   private readonly panels = new Map<string, Panel>();
+  private readonly intentText: Phaser.GameObjects.Text;
+  private readonly waveText: Phaser.GameObjects.Text;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -30,12 +35,24 @@ export class HudView {
     participants: Participant[],
     private readonly gaugeMax: number,
   ) {
-    // TODO(멀티): 플레이어가 여러 명이면 왼쪽 패널을 세로로 쌓는다
-    const hero = participants.find((p) => p.team === 'player');
-    const enemy = participants.find((p) => p.team === 'enemy');
-    const y = L.battleTop + 18;
-    if (hero) this.panels.set(hero.id, this.makePanel(hero, 22, y, false));
-    if (enemy) this.panels.set(enemy.id, this.makePanel(enemy, L.W - 22, y, true));
+    const y = L.battleTop + 14;
+    for (const p of participants) {
+      this.panels.set(p.id, this.makePanel(p, p.team === 'player' ? 22 : L.W - 22, y, p.team !== 'player'));
+    }
+    this.intentText = scene.add
+      .text(L.W - 22, y + 96, '', {
+        fontFamily: FONT,
+        fontSize: '19px',
+        color: '#ffb0a0',
+        stroke: '#000',
+        strokeThickness: 4,
+        align: 'right',
+      })
+      .setOrigin(1, 0)
+      .setDepth(15);
+    this.waveText = scene.add
+      .text(L.W / 2, y + 2, '', { fontFamily: FONT, fontSize: '18px', color: COLORS.textDim, stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5, 0);
   }
 
   private makePanel(p: Participant, x: number, y: number, right: boolean): Panel {
@@ -46,7 +63,7 @@ export class HudView {
       .text(x, y, p.name, { fontFamily: FONT_SERIF, fontSize: '24px', color: COLORS.text, stroke: '#000', strokeThickness: 4 })
       .setOrigin(ox, 0);
     const marker = s.add
-      .text(right ? x - name.width - 10 : x + name.width + 10, y + 2, '◆', { fontFamily: FONT, fontSize: '20px', color: '#d6b25e' })
+      .text(0, y + 2, '◆', { fontFamily: FONT, fontSize: '20px', color: '#d6b25e' })
       .setOrigin(ox, 0)
       .setVisible(false);
 
@@ -60,34 +77,55 @@ export class HudView {
       .setOrigin(0.5);
 
     const gy = hy + HP_H + 10;
-    const gx = right ? x - GAUGE_W : x + 26;
-    s.add.text(right ? x : x, gy - 3, '☠', { fontFamily: FONT, fontSize: '18px', color: '#e8dcc0' }).setOrigin(ox, 0);
-    const gxBar = right ? gx - 26 : gx;
+    s.add.text(x, gy - 3, '☠', { fontFamily: FONT, fontSize: '18px', color: '#e8dcc0' }).setOrigin(ox, 0);
+    const gxBar = right ? x - GAUGE_W - 26 : x + 26;
     s.add.rectangle(gxBar, gy, GAUGE_W, 10, 0x1d1820).setOrigin(0, 0).setStrokeStyle(1, 0x3a2b4a);
     const gaugeFill = s.add.rectangle(right ? gxBar + GAUGE_W : gxBar, gy, 0, 10, COLORS.gauge).setOrigin(ox, 0);
 
-    const shieldX = right ? bx - 16 : bx + BAR_W + 16;
+    const shieldX = right ? bx - 18 : bx + BAR_W + 18;
     const icon = s.add.graphics();
     icon.fillStyle(COLORS.shield, 1);
     icon.fillPoints(
       [
-        { x: -13, y: -15 },
-        { x: 13, y: -15 },
-        { x: 13, y: 0 },
-        { x: 0, y: 16 },
-        { x: -13, y: 0 },
+        { x: -14, y: -16 },
+        { x: 14, y: -16 },
+        { x: 14, y: 0 },
+        { x: 0, y: 17 },
+        { x: -14, y: 0 },
       ],
       true,
     );
     const shieldText = s.add
-      .text(0, 0, '', { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#fff', stroke: '#0b1a33', strokeThickness: 3 })
+      .text(0, -1, '', { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#fff', stroke: '#0b1a33', strokeThickness: 3 })
       .setOrigin(0.5);
     const shield = s.add.container(shieldX, hy + HP_H / 2, [icon, shieldText]).setVisible(false);
 
-    const panel: Panel = { name, hpFill, hpGhost, hpText, shield, shieldText, gaugeFill, marker, right, maxHp: p.stats.maxHp };
+    const panel: Panel = { name, hpFill, hpGhost, hpText, shield, shieldText, gaugeFill, marker, right, maxHp: p.stats.maxHp, x };
+    this.setName(panel, p.name);
     this.setHp(p.id, p.hp, p.stats.maxHp, true, panel);
     this.setGauge(p.id, p.gauge, panel);
     return panel;
+  }
+
+  private setName(panel: Panel, name: string) {
+    panel.name.setText(name);
+    panel.marker.x = panel.right ? panel.x - panel.name.width - 10 : panel.x + panel.name.width + 10;
+  }
+
+  /** 연전: 쓰러진 적의 패널을 새로 들어온 적에게 넘긴다 */
+  replace(oldId: string, p: Participant): void {
+    const panel = this.panels.get(oldId);
+    if (!panel) return;
+    this.panels.delete(oldId);
+    this.panels.set(p.id, panel);
+    this.setName(panel, p.name);
+    this.setHp(p.id, p.hp, p.stats.maxHp, false, panel);
+    this.setShield(p.id, p.shield);
+    this.setGauge(p.id, p.gauge, panel);
+  }
+
+  setWave(current: number, total: number): void {
+    this.waveText.setText(total > 1 ? `${current} / ${total}` : '');
   }
 
   setHp(id: string, hp: number, maxHp?: number, instant = false, panel = this.panels.get(id)): void {
@@ -95,13 +133,13 @@ export class HudView {
     if (maxHp) panel.maxHp = maxHp;
     const w = Math.max(0, (hp / panel.maxHp) * BAR_W);
     panel.hpText.setText(`${hp} / ${panel.maxHp}`);
+    this.scene.tweens.killTweensOf([panel.hpFill, panel.hpGhost]);
     if (instant) {
       panel.hpFill.width = w;
       panel.hpGhost.width = w;
       return;
     }
     // 체력이 줄 때는 흰 잔상이 천천히 따라 내려온다
-    this.scene.tweens.killTweensOf([panel.hpFill, panel.hpGhost]);
     if (w < panel.hpFill.width) {
       panel.hpFill.width = w;
       this.scene.tweens.add({ targets: panel.hpGhost, width: w, duration: 500, delay: 250, ease: 'Quad.out' });
@@ -126,5 +164,22 @@ export class HudView {
 
   setActive(id: string): void {
     for (const [pid, panel] of this.panels) panel.marker.setVisible(pid === id);
+  }
+
+  /** 적의 다음 행동 미리 보기 */
+  setIntent(intent: Intent | null): void {
+    if (!intent) {
+      this.intentText.setText('');
+      return;
+    }
+    if (intent.kind === 'ultimate') {
+      this.intentText.setColor('#ff6a5a').setText(`다음: ☠ ${intent.name}${intent.damage ? ` · 피해 ${intent.damage}` : ''}`);
+      return;
+    }
+    const parts: string[] = [];
+    if (intent.damage) parts.push(`피해 ${intent.damage}`);
+    if (intent.shield) parts.push(`쉴드 ${intent.shield}`);
+    if (intent.heal) parts.push(`회복 ${intent.heal}`);
+    this.intentText.setColor('#ffb0a0').setText(`노림수: ${intent.name}${parts.length ? ` · ${parts.join(' · ')}` : ''}`);
   }
 }

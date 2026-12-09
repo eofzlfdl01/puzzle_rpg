@@ -5,6 +5,8 @@ import type { ActorView } from './ActorView';
 /** 몬스터별 눈 위치 (몸 이미지의 발밑 가운데 기준) */
 const EYES: Record<string, { x: number; y: number }> = {
   ghoul: { x: -50, y: -126 },
+  skeleton: { x: -12, y: -164 },
+  crow: { x: -43, y: -112 },
 };
 
 /** 실루엣 + 빛나는 눈 몬스터 (왼쪽을 봄) */
@@ -35,6 +37,19 @@ export class MonsterView implements ActorView {
 
     scene.tweens.add({ targets: this.rig, scaleY: 1.03, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     scene.tweens.add({ targets: this.eyes, alpha: 0.55, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
+  /** 연전: 오른쪽에서 걸어 들어옴 */
+  async enter(): Promise<void> {
+    this.container.setPosition(this.homeX + 360, this.container.y).setAlpha(0);
+    await tween(this.scene, { targets: this.container, x: this.homeX, alpha: 1, duration: 700, ease: 'Quad.out' });
+  }
+
+  /** 필살기 기 모으기 */
+  async charge(): Promise<void> {
+    this.body.setTint(0xff3a3a);
+    await tween(this.scene, { targets: this.eyes, scale: 2.2, duration: 300, yoyo: true });
+    this.body.clearTint();
   }
 
   private resetPose() {

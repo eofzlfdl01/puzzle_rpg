@@ -31,7 +31,7 @@
     "name": "해골",
     "effect": "gauge",
     "target": { "side": "ally", "pick": "self" },
-    "power": 10,
+    "power": 25,
     "tiers": ["원한", "원념", "망령의 울음", "죽음의 부름"]
   }
 }

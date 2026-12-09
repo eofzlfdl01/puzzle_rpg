@@ -1,0 +1,8 @@
+{
+  "_설명": "전투 구성 (4단계에서 챕터·스테이지로 대체). waves: 차례로 나오는 몬스터, timeLimit: 촛불 제한 시간 사용 여부 (튜토리얼은 false)",
+  "ch1_test": {
+    "name": "버려진 묘지",
+    "timeLimit": true,
+    "waves": ["corpse_crow", "ghoul", "skeleton_soldier"]
+  }
+}

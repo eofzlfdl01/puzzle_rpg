@@ -41,6 +41,35 @@ export class Fx {
     this.scene.cameras.main.shake(ms, intensity);
   }
 
+  /** 타격 순간 화면이 잠깐 멈칫 (모든 tween과 타이머를 거의 멈췄다가 되돌림) */
+  hitstop(ms: number): void {
+    const s = this.scene;
+    s.tweens.timeScale = 0.03;
+    s.time.timeScale = 0.03;
+    window.setTimeout(() => {
+      s.tweens.timeScale = 1;
+      s.time.timeScale = 1;
+    }, ms);
+  }
+
+  /** 카메라가 순간 확대됐다가 돌아옴 */
+  punch(zoom = 1.08, ms = 260): void {
+    const cam = this.scene.cameras.main;
+    cam.zoom = zoom;
+    this.scene.tweens.add({ targets: cam, zoom: 1, duration: ms, ease: 'Quad.out' });
+  }
+
+  /** 화면 가장자리가 붉게 물듦 */
+  vignette(color: number, ms = 600): void {
+    const { width, height } = this.scene.scale;
+    const g = this.scene.add.graphics().setDepth(80).setScrollFactor(0);
+    for (let i = 0; i < 10; i++) {
+      g.lineStyle(24, color, 0.09);
+      g.strokeRect(i * 12, i * 12, width - i * 24, height - i * 24);
+    }
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: ms, ease: 'Quad.in', onComplete: () => g.destroy() });
+  }
+
   flash(color: number, ms = 120): void {
     const c = Phaser.Display.Color.IntegerToRGB(color);
     this.scene.cameras.main.flash(ms, c.r, c.g, c.b, false);

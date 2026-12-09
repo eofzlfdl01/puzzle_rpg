@@ -23,6 +23,10 @@
     "minMatchesPerTurn": 6,
     "maxPerTurn": 1
   },
+  "timer": {
+    "baseSeconds": 15,
+    "heartbeatSeconds": 3
+  },
   "ai": {
     "extraTurnValue": 25,
     "killBonus": 50

@@ -245,13 +245,78 @@ function drawMonster(scene: Phaser.Scene, key: string, kind: string) {
   }
 }
 
-function drawEyes(scene: Phaser.Scene, key: string, color = 0xd8ff6a) {
+function drawSkeleton(scene: Phaser.Scene, key: string) {
+  draw(scene, key, 230, 210, (g) => {
+    const bone = (pts: Pt[], w: number) => {
+      g.lineStyle(w, SIL, 1);
+      g.strokePoints(tf(pts, 0, 0), false);
+      g.lineStyle(2, 0x6d6478, 0.55);
+      g.strokePoints(tf(pts.map(([x, y]) => [x + w * 0.3, y] as Pt), 0, 0), false);
+    };
+    // 뒷다리, 뒷팔(방패)
+    bone([[118, 128], [128, 166], [124, 206]], 9);
+    bone([[118, 70], [140, 100], [146, 124]], 8);
+    poly(g, [[132, 98], [168, 92], [172, 140], [150, 160], [130, 140]], 0x0b0910);
+    outline(g, [[132, 98], [168, 92], [172, 140], [150, 160], [130, 140]], 0x4a3a66, 0.7);
+    // 척추·골반·갈비
+    bone([[104, 66], [108, 96], [112, 124]], 9);
+    poly(g, [[96, 118], [128, 118], [124, 134], [100, 134]], SIL);
+    for (let i = 0; i < 4; i++) {
+      g.lineStyle(6, SIL, 1);
+      g.beginPath();
+      g.arc(108, 74 + i * 11, 18 - i * 1.5, Math.PI * 0.15, Math.PI * 0.95, false);
+      g.strokePath();
+    }
+    // 앞다리
+    bone([[102, 128], [90, 166], [96, 206]], 10);
+    poly(g, [[84, 200], [106, 200], [108, 208], [80, 208]], SIL);
+    // 머리
+    g.fillStyle(SIL, 1);
+    g.fillCircle(100, 46, 19);
+    poly(g, [[86, 52], [112, 52], [108, 70], [90, 70]], SIL);
+    outline(g, [[100, 27], [114, 34], [119, 48]], 0x6d6478, 0.7);
+    // 앞팔 + 녹슨 칼
+    bone([[96, 74], [76, 98], [56, 96]], 8);
+    poly(g, [[58, 92], [8, 52], [4, 56], [52, 100]], 0x1b1924);
+    g.lineStyle(2, 0x8d8aa0, 0.7);
+    g.lineBetween(8, 54, 54, 94);
+    poly(g, [[48, 86], [62, 102], [58, 106], [44, 90]], 0x2a2436);
+  });
+}
+
+function drawCrow(scene: Phaser.Scene, key: string) {
+  draw(scene, key, 230, 210, (g) => {
+    // 펼친 날개 (뒤)
+    poly(g, [[120, 110], [150, 40], [200, 14], [188, 50], [214, 44], [190, 80], [210, 84], [170, 116]], 0x050407);
+    // 몸통·꼬리
+    g.fillStyle(SIL, 1);
+    g.fillEllipse(124, 130, 110, 66);
+    poly(g, [[170, 120], [226, 150], [220, 162], [200, 158], [210, 172], [166, 148]], SIL);
+    // 앞 날개
+    poly(g, [[100, 116], [118, 50], [150, 24], [146, 60], [168, 58], [150, 92], [164, 98], [130, 130]], SIL);
+    outline(g, [[118, 50], [150, 24], [146, 60], [168, 58]], 0x4a3a66, 0.7);
+    // 머리·부리
+    g.fillCircle(72, 100, 24);
+    poly(g, [[52, 94], [16, 104], [52, 110]], 0x1b1720);
+    outline(g, [[60, 80], [80, 78], [92, 90]], 0x4a3a66, 0.6);
+    // 다리
+    g.lineStyle(4, SIL, 1);
+    g.lineBetween(112, 158, 106, 206);
+    g.lineBetween(132, 158, 136, 206);
+    g.lineBetween(106, 206, 94, 208);
+    g.lineBetween(136, 206, 124, 208);
+  });
+}
+
+function drawEyes(scene: Phaser.Scene, key: string, kind: string) {
+  const color = kind === 'crow' ? 0xff7a3a : kind === 'skeleton' ? 0x7ad8ff : 0xd8ff6a;
+  const two = kind !== 'crow';
   draw(scene, key, 44, 26, (g) => {
     glow(g, 12, 13, 6, color, 5, 0.14);
-    glow(g, 30, 13, 6, color, 5, 0.14);
+    if (two) glow(g, 30, 13, 6, color, 5, 0.14);
     g.fillStyle(lighten(color, 0.7), 1);
     g.fillCircle(12, 13, 2.6);
-    g.fillCircle(30, 13, 2.6);
+    if (two) g.fillCircle(30, 13, 2.6);
   });
 }
 
@@ -404,9 +469,11 @@ export function generateProcedural(scene: Phaser.Scene, key: string, fallback: s
     case 'offhand':
       return drawOffhand(scene, key, name);
     case 'monster':
+      if (name === 'skeleton') return drawSkeleton(scene, key);
+      if (name === 'crow') return drawCrow(scene, key);
       return drawMonster(scene, key, name);
     case 'eyes':
-      return drawEyes(scene, key);
+      return drawEyes(scene, key, name);
     case 'bg':
       return drawGraveyard(scene, key, layout);
     case 'fx':

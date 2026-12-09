@@ -66,6 +66,15 @@ export class HeroView implements ActorView {
     }
   }
 
+  /** 필살기 기 모으기: 검을 높이 치켜든다 */
+  async charge(): Promise<void> {
+    this.resetPose();
+    for (const img of this.images) img.setTint(0xffd36a);
+    await tween(this.scene, { targets: this.rig, rotation: 3.0, duration: 280, ease: 'Back.out' });
+    await tween(this.scene, { targets: this.body, scale: 1.08, duration: 180, yoyo: true });
+    for (const img of this.images) img.clearTint();
+  }
+
   async guard(): Promise<void> {
     this.resetPose();
     await tween(this.scene, { targets: this.offhand, x: 46, scale: 1.15, duration: 140, ease: 'Back.out' });

@@ -1,5 +1,6 @@
 import balanceJson from '../data/balance.json';
 import blocksJson from '../data/blocks.json';
+import ultimatesJson from '../data/ultimates.json';
 import type { MatchRule } from './board/match';
 import type { DamageConfig } from './combat/damage';
 import type { BlockType } from './types';
@@ -22,6 +23,20 @@ export interface BlockDef {
   tiers: string[];
 }
 
+export type Element = 'physical' | 'magic' | 'true';
+export type StatKey = 'atk' | 'mag' | 'def';
+
+export type UltimateEffect =
+  | { kind: 'damage'; element: Element; stat: StatKey; mult: number; hits?: number; lifesteal?: number }
+  | { kind: 'shield'; stat: StatKey; mult: number }
+  | { kind: 'heal'; pct: number };
+// TODO(3단계): 목걸이 필살기 — 턴 건너뛰기, 저주(공격력 감소), 반사, 블록 변환
+
+export interface UltimateDef {
+  name: string;
+  effects: UltimateEffect[];
+}
+
 export interface BalanceConfig {
   /** refillAvoidMatch: 새 블록이 바로 터지는 종류를 피할 확률 (0~1, 높을수록 연쇄가 적음) */
   board: { rows: number; cols: number; refillAvoidMatch: number };
@@ -32,6 +47,7 @@ export interface BalanceConfig {
   gauge: { max: number };
   /** 한 덩어리가 minGroupSize개 이상이거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
   extraTurn: { minGroupSize: number; minMatchesPerTurn: number; maxPerTurn: number };
+  timer: { baseSeconds: number; heartbeatSeconds: number };
   ai: { extraTurnValue: number; killBonus: number };
   timing: { aiPickMs: number };
 }
@@ -39,9 +55,14 @@ export interface BalanceConfig {
 export interface GameConfig {
   balance: BalanceConfig;
   blocks: Record<BlockType, BlockDef>;
+  ultimates: Record<string, UltimateDef>;
 }
+
+const withoutNotes = <T>(obj: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_'))) as Record<string, T>;
 
 export const DEFAULT_CONFIG: GameConfig = {
   balance: balanceJson as BalanceConfig,
   blocks: blocksJson as Record<BlockType, BlockDef>,
+  ultimates: withoutNotes<UltimateDef>(ultimatesJson),
 };

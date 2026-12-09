@@ -4,6 +4,7 @@ import { pushToChain, type ChainEntry } from '../chain';
 import type { Battle } from '../combat/Battle';
 import { baseAmount, estimateDamage } from '../combat/effects';
 import type { Participant } from '../combat/participant';
+import { mitigate } from '../combat/damage';
 import type { Rng } from '../rng';
 
 export interface ScoredMove {
@@ -74,6 +75,68 @@ function scoreChain(battle: Battle, actor: Participant, chain: ChainEntry[]): nu
     }
   }
   return score;
+}
+
+/** 적의 "노림수" 미리 보기 */
+export interface Intent {
+  kind: 'ultimate' | 'chain';
+  /** 대표 이름 (필살기 이름, 또는 가장 강한 공격 이름) */
+  name: string;
+  /** 상대에게 줄 예상 피해 (치명타·쉴드 제외) */
+  damage: number;
+  shield: number;
+  heal: number;
+  extraTurn: boolean;
+}
+
+/**
+ * 지금 보드라면 actor가 무엇을 할지 예측 (가장 좋은 수 기준).
+ * 실제로는 차선책을 고르거나 새 블록이 달라서 조금 다를 수 있다.
+ */
+export function predictIntent(battle: Battle, actor: Participant): Intent | null {
+  const cfg = battle.cfg;
+  const target = battle.opponentsOf(actor)[0];
+  if (!target) return null;
+
+  if (actor.gauge >= cfg.balance.gauge.max) {
+    const ult = battle.ultimateOf(actor);
+    let damage = 0;
+    let shield = 0;
+    let heal = 0;
+    for (const eff of ult.effects) {
+      if (eff.kind === 'damage') {
+        const ignore = eff.element === 'true' ? 1 : eff.element === 'magic' ? cfg.balance.damage.magicDefenseIgnore : 0;
+        damage += mitigate(actor.stats[eff.stat] * eff.mult, target.stats.def, ignore, cfg.balance.damage) * (eff.hits ?? 1);
+      } else if (eff.kind === 'shield') shield += Math.round(actor.stats[eff.stat] * eff.mult);
+      else heal += Math.round(actor.stats.maxHp * eff.pct);
+    }
+    return { kind: 'ultimate', name: ult.name, damage, shield, heal, extraTurn: false };
+  }
+
+  const best = evaluateMoves(battle, actor)[0];
+  if (!best) return null;
+  let damage = 0;
+  let shield = 0;
+  let heal = 0;
+  let top: ChainEntry | null = null;
+  for (const e of best.chain) {
+    const effect = cfg.blocks[e.type].effect;
+    if (effect === 'physical' || effect === 'magic') {
+      damage += estimateDamage(actor, target, e, cfg);
+      if (!top || e.tier > top.tier) top = e;
+    } else if (effect === 'shield') shield += baseAmount(actor, actor, e, cfg);
+    else if (effect === 'heal') heal += Math.min(baseAmount(actor, actor, e, cfg), actor.stats.maxHp - actor.hp);
+  }
+  const named = top ?? best.chain.reduce((a, b) => (b.tier > a.tier ? b : a), best.chain[0]);
+  const et = cfg.balance.extraTurn;
+  return {
+    kind: 'chain',
+    name: named ? battle.tierName(named) : '',
+    damage,
+    shield,
+    heal,
+    extraTurn: best.score >= 0 && best.chain.length >= et.minMatchesPerTurn,
+  };
 }
 
 /** 난이도: mistakeChance 확률로 상위 topN 안의 차선책을 고른다 */

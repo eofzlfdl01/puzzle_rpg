@@ -38,7 +38,13 @@ export type BattleEvent =
   | { kind: 'chainStart'; actor: string; chain: ChainEntry[] }
   | { kind: 'action'; actor: string; index: number; entry: ChainEntry; name: string; results: EffectResult[] }
   | { kind: 'chainEnd'; actor: string }
+  /** 필살기: 턴을 소모하지 않음. 사용하면 게이지 0 */
+  | { kind: 'ultimate'; actor: string; id: string; name: string }
+  /** 필살기의 효과 하나 (여러 번 때리면 여러 개, 사이에 적 교체가 끼어들 수 있음) */
+  | { kind: 'ultimateHit'; actor: string; result: EffectResult }
   | { kind: 'death'; target: string }
+  /** 연전: 쓰러진 적 대신 다음 적이 등장 (오버킬 이월 시 남은 공격은 이 적에게) */
+  | { kind: 'enemyEnter'; id: string; replaced: string; remaining: number }
   | { kind: 'extraTurn'; actor: string }
   | { kind: 'turnEnd'; next: string }
   | { kind: 'battleEnd'; winner: Team };

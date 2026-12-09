@@ -1,5 +1,6 @@
 {
   "name": "방랑자",
+  "ultimate": "strike",
   "stats": {
     "maxHp": 160,
     "atk": 22,

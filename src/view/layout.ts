@@ -12,6 +12,8 @@ export interface Layout {
   enemyX: number;
   /** 합체 줄 중심 y */
   chainY: number;
+  /** 촛불 타이머 (보드 왼쪽 가장자리) */
+  candleX: number;
   /** 퍼즐 보드 */
   boardX: number;
   boardY: number;
@@ -31,9 +33,11 @@ export function computeGameHeight(parent: HTMLElement): number {
 }
 
 export function computeLayout(W: number, H: number, safeTop: number, safeBottom: number, rows: number, cols: number): Layout {
-  const sidePad = 24;
-  const cell = Math.floor((W - sidePad * 2) / cols);
-  const boardX = Math.round((W - cell * cols) / 2);
+  // 왼쪽은 촛불 자리만큼 넓게
+  const leftPad = 48;
+  const rightPad = 18;
+  const cell = Math.floor((W - leftPad - rightPad) / cols);
+  const boardX = leftPad + Math.round((W - leftPad - rightPad - cell * cols) / 2);
   const boardY = H - safeBottom - 28 - cell * rows;
   const chainH = 92;
   const chainY = boardY - 14 - chainH / 2;
@@ -50,6 +54,7 @@ export function computeLayout(W: number, H: number, safeTop: number, safeBottom:
     heroX: Math.round(W * 0.26),
     enemyX: Math.round(W * 0.74),
     chainY,
+    candleX: 22,
     boardX,
     boardY,
     cell,

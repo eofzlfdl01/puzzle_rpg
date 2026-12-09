@@ -104,6 +104,32 @@ export const SYNTHS: Record<string, Synth> = {
     noiseHit(ctx, out, 'bandpass', 300, 1200, 0.2, 0.3);
     tone(ctx, out, 'sine', 110, 220, 0.12, 0.3);
   },
+  // 심장 박동: 낮은 두 번의 쿵-쿵
+  heartbeat: (ctx, out) => {
+    const t = ctx.currentTime;
+    tone(ctx, out, 'sine', 70, 40, 0.7, 0.14, t);
+    tone(ctx, out, 'sine', 62, 38, 0.5, 0.14, t + 0.18);
+  },
+  ultimate: (ctx, out) => {
+    const t = ctx.currentTime;
+    bell(ctx, out, 55, 0.5, 2, t);
+    noiseHit(ctx, out, 'bandpass', 200, 2400, 0.3, 0.6);
+    tone(ctx, out, 'sawtooth', 110, 220, 0.12, 0.6, t);
+  },
+  execute: (ctx, out) => {
+    const t = ctx.currentTime;
+    tone(ctx, out, 'sine', 90, 30, 0.9, 0.5, t);
+    noiseHit(ctx, out, 'lowpass', 3000, 100, 0.7, 0.5);
+    bell(ctx, out, 98, 0.3, 2.5, t + 0.05);
+  },
+  enter: (ctx, out) => {
+    noiseHit(ctx, out, 'lowpass', 400, 80, 0.3, 0.5);
+    tone(ctx, out, 'triangle', 82, 73, 0.2, 0.6);
+  },
+  timeout: (ctx, out) => {
+    noiseHit(ctx, out, 'highpass', 2000, 6000, 0.15, 0.4);
+    tone(ctx, out, 'sine', 220, 110, 0.12, 0.5);
+  },
   death: (ctx, out) => {
     tone(ctx, out, 'sawtooth', 220, 40, 0.15, 0.8);
     noiseHit(ctx, out, 'lowpass', 800, 100, 0.25, 0.6);

@@ -10,6 +10,8 @@ export interface ActorView {
   readonly centerY: number;
   /** 공격 동작. 타격 순간에 resolve 되고, 제자리로 돌아오는 동작은 뒤에서 계속된다 */
   attack(kind: 'physical' | 'magic', targetX: number, tier: number): Promise<void>;
+  /** 필살기 기 모으기 */
+  charge(): Promise<void>;
   guard(): Promise<void>;
   drink(): Promise<void>;
   hurt(): void;
