@@ -10,7 +10,7 @@ const withoutNotes = <T>(obj: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_'))) as Record<string, T>;
 
 export type ItemKind = 'weapon' | 'offhand' | 'helmet' | 'armor' | 'gloves' | 'boots' | 'necklace' | 'ring';
-export type ItemClass = 'sword1h' | 'greatsword' | 'axe' | 'shield' | 'grimoire';
+export type ItemClass = 'sword1h' | 'greatsword' | 'axe' | 'bow' | 'shield' | 'grimoire';
 export type Grade = 'normal' | 'rare' | 'unique' | 'set';
 export type ValueFormat = 'flat' | 'pct' | 'sec';
 

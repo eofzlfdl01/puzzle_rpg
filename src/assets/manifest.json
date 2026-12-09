@@ -18,6 +18,8 @@
     "weapon_knightsword": { "file": "images/weapon_knightsword.png", "fallback": "weapon:knightsword" },
     "weapon_greatsword": { "file": "images/weapon_greatsword.png", "fallback": "weapon:greatsword" },
     "weapon_axe": { "file": "images/weapon_axe.png", "fallback": "weapon:axe" },
+    "weapon_bow": { "file": "images/weapon_bow.png", "fallback": "weapon:bow" },
+    "weapon_longbow": { "file": "images/weapon_longbow.png", "fallback": "weapon:longbow" },
     "offhand_shield": { "file": "images/offhand_shield.png", "fallback": "offhand:shield" },
     "offhand_ironshield": { "file": "images/offhand_ironshield.png", "fallback": "offhand:ironshield" },
     "offhand_grimoire": { "file": "images/offhand_grimoire.png", "fallback": "offhand:grimoire" },
@@ -34,6 +36,8 @@
     "icon_knightsword": { "file": "images/icon_knightsword.png", "fallback": "icon:knightsword" },
     "icon_greatsword": { "file": "images/icon_greatsword.png", "fallback": "icon:greatsword" },
     "icon_axe": { "file": "images/icon_axe.png", "fallback": "icon:axe" },
+    "icon_bow": { "file": "images/icon_bow.png", "fallback": "icon:bow" },
+    "icon_longbow": { "file": "images/icon_longbow.png", "fallback": "icon:longbow" },
     "icon_shield": { "file": "images/icon_shield.png", "fallback": "icon:shield" },
     "icon_ironshield": { "file": "images/icon_ironshield.png", "fallback": "icon:ironshield" },
     "icon_grimoire": { "file": "images/icon_grimoire.png", "fallback": "icon:grimoire" },
@@ -79,7 +83,9 @@
     "slash": { "file": "images/slash.png", "fallback": "fx:slash" },
     "orb": { "file": "images/orb.png", "fallback": "fx:orb" },
     "ring": { "file": "images/ring.png", "fallback": "fx:ring" },
-    "vignette": { "file": "images/vignette.png", "fallback": "fx:vignette" }
+    "vignette": { "file": "images/vignette.png", "fallback": "fx:vignette" },
+    "arrow": { "file": "images/arrow.png", "fallback": "fx:arrow" },
+    "smoke": { "file": "images/smoke.png", "fallback": "fx:smoke" }
   },
   "sounds": {
     "sfx_swap": { "file": "sounds/swap.mp3", "fallback": "swap" },

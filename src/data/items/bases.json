@@ -5,6 +5,9 @@
   "heavy_greatsword": { "name": "무거운 대검", "kind": "weapon", "class": "greatsword", "twoHanded": true, "visual": "greatsword", "stats": { "atk": 15 }, "minIlvl": 1 },
   "grave_axe": { "name": "무덤 도끼", "kind": "weapon", "class": "axe", "twoHanded": true, "visual": "axe", "stats": { "atk": 13, "critDamage": 0.2 }, "minIlvl": 2 },
 
+  "hunter_bow": { "name": "사냥꾼의 단궁", "kind": "weapon", "class": "bow", "twoHanded": true, "visual": "bow", "stats": { "atk": 11, "critChance": 0.06 }, "minIlvl": 1 },
+  "ebony_longbow": { "name": "흑단 장궁", "kind": "weapon", "class": "bow", "twoHanded": true, "visual": "longbow", "stats": { "atk": 14, "critDamage": 0.3 }, "minIlvl": 3 },
+
   "wooden_shield": { "name": "낡은 나무 방패", "kind": "offhand", "class": "shield", "visual": "shield", "stats": { "def": 6 }, "minIlvl": 1 },
   "iron_shield": { "name": "철 방패", "kind": "offhand", "class": "shield", "visual": "ironshield", "stats": { "def": 9, "maxHp": 10 }, "minIlvl": 3 },
   "tattered_grimoire": { "name": "해진 마도서", "kind": "offhand", "class": "grimoire", "visual": "grimoire", "stats": { "mag": 8 }, "minIlvl": 1 },

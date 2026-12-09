@@ -9,7 +9,7 @@ export interface ActorView {
   /** 몸 가운데 (타격 이펙트 위치) */
   readonly centerY: number;
   /** 공격 동작. 타격 순간에 resolve 되고, 제자리로 돌아오는 동작은 뒤에서 계속된다 */
-  attack(kind: 'physical' | 'magic', targetX: number, tier: number): Promise<void>;
+  attack(kind: 'physical' | 'magic', targetX: number, tier: number, onStrike?: (n: number) => void): Promise<void>;
   /** 필살기 기 모으기 */
   charge(): Promise<void>;
   guard(): Promise<void>;

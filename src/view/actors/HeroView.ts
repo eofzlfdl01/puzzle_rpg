@@ -25,6 +25,7 @@ export const BARE_LOOK: HeroLook = {
 export class HeroView implements ActorView {
   readonly container: Phaser.GameObjects.Container;
   readonly homeX: number;
+  private readonly groundY: number;
   readonly topY: number;
   readonly centerY: number;
   private readonly body: Phaser.GameObjects.Container;
@@ -53,6 +54,7 @@ export class HeroView implements ActorView {
     private readonly scale = 1.25,
   ) {
     this.homeX = x;
+    this.groundY = groundY;
     this.topY = groundY - 230 * scale;
     this.centerY = groundY - 110 * scale;
 
@@ -81,8 +83,8 @@ export class HeroView implements ActorView {
     if (look.weapon) {
       const size = WEAPON_SIZE[look.weapon];
       this.weapon.setTexture(`weapon_${look.weapon}`).setOrigin(0.5, size?.[2] ?? 0.8).setVisible(true);
-      // 양손무기는 낮게 앞으로 겨눈다
-      this.weapon.setRotation(this.isHeavy ? 1.35 : 1.1);
+      // 양손무기는 낮게 앞으로 겨누고, 활은 세워서 든다
+      this.weapon.setRotation(this.isBow ? 1.2 : this.isHeavy ? 1.35 : 1.1);
     } else {
       this.weapon.setVisible(false);
     }
@@ -134,6 +136,16 @@ export class HeroView implements ActorView {
     return this.look.weaponClass === 'greatsword' || this.look.weaponClass === 'axe';
   }
 
+  private get isBow(): boolean {
+    return this.look.weaponClass === 'bow';
+  }
+
+  /** 화살이 나가는 위치 (활을 앞으로 겨눈 손) */
+  get bowPoint(): { x: number; y: number } {
+    const c = this.container;
+    return { x: c.x + 70 * this.scale, y: c.y - 150 * this.scale };
+  }
+
   get hasGrimoire(): boolean {
     return this.look.offhandClass === 'grimoire';
   }
@@ -147,24 +159,109 @@ export class HeroView implements ActorView {
 
   private resetPose() {
     this.scene.tweens.killTweensOf([this.container, this.rig, this.offhand]);
-    this.container.setPosition(this.homeX, this.container.y);
+    this.container.setPosition(this.homeX, this.groundY);
     this.rig.rotation = IDLE_ARM;
+    this.body.setScale(1);
     this.offhand.setPosition(OFFHAND_POS.x, OFFHAND_POS.y).setScale(1).clearTint();
   }
 
   /** 지금 무기로 하는 물리 공격 종류 (연출 분기용) */
-  get physicalStyle(): 'slash' | 'slam' {
-    return this.isHeavy ? 'slam' : 'slash';
+  get physicalStyle(): 'slash' | 'slam' | 'bow' {
+    return this.isBow ? 'bow' : this.isHeavy ? 'slam' : 'slash';
   }
 
-  async attack(kind: 'physical' | 'magic', targetX: number, tier: number): Promise<void> {
+  /**
+   * 공격 동작. 무기 종류 × 단계(1, 2, 3 이상)마다 모션이 다르다.
+   * onStrike(n): n번째 타격 순간 (연출용). 함수는 마지막 타격 순간에 끝나고, 제자리로 돌아오는 동작은 뒤에서 계속된다.
+   *   한손검: 1 베기 / 2 두 번 베기 / 3+ 꿰뚫고 지나가기
+   *   양손무기: 1 내려찍기 / 2 회전 베기 / 3+ 높이 뛰어 내려꽂기
+   *   활: 1 한 발 / 2 세 발 / 3+ 힘을 모은 관통 사격 (화살은 장면이 쏜다)
+   */
+  async attack(kind: 'physical' | 'magic', targetX: number, tier: number, onStrike?: (n: number) => void): Promise<void> {
     this.resetPose();
-    if (kind === 'physical' && this.isHeavy) return this.slam(targetX);
-    if (kind === 'physical') return this.slash(targetX, tier);
+    if (kind === 'physical') {
+      if (this.isBow) return this.bowDraw(tier);
+      if (this.isHeavy) {
+        if (tier >= 3) return this.leapCrash(targetX, onStrike);
+        if (tier === 2) return this.spin(targetX, onStrike);
+        await this.slam(targetX);
+        onStrike?.(0);
+        return;
+      }
+      if (tier >= 3) return this.dashThrough(targetX, onStrike);
+      if (tier === 2) return this.doubleSlash(targetX, onStrike);
+      await this.slash(targetX, tier);
+      onStrike?.(0);
+      return;
+    }
     if (this.hasGrimoire) return this.bookCast();
     // 맨손 마법: 팔을 앞으로 들어 올려 발사
     await tween(this.scene, { targets: this.rig, rotation: -2.0, duration: 200, ease: 'Back.out' });
     this.scene.tweens.add({ targets: this.rig, rotation: IDLE_ARM, duration: 300, delay: 250 });
+  }
+
+  private returnHome(delay = 140) {
+    this.scene.tweens.add({ targets: this.container, x: this.homeX, y: this.groundY, duration: 320, delay, ease: 'Quad.out' });
+    this.scene.tweens.add({ targets: this.rig, rotation: IDLE_ARM, duration: 300, delay });
+  }
+
+  /** 한손검 2단계: 내려베고 곧바로 올려벤다 */
+  private async doubleSlash(targetX: number, onStrike?: (n: number) => void) {
+    await tween(this.scene, { targets: this.rig, rotation: 2.4, duration: 120, ease: 'Quad.out' });
+    void tween(this.scene, { targets: this.container, x: targetX - 150, duration: 130, ease: 'Quad.in' });
+    await tween(this.scene, { targets: this.rig, rotation: -1.7, duration: 120, delay: 40, ease: 'Quad.in' });
+    onStrike?.(0);
+    await tween(this.scene, { targets: this.rig, rotation: 2.2, duration: 130, ease: 'Quad.inOut' });
+    onStrike?.(1);
+    this.returnHome(160);
+  }
+
+  /** 한손검 3단계: 몸을 낮췄다가 적을 꿰뚫고 뒤까지 지나간다 */
+  private async dashThrough(targetX: number, onStrike?: (n: number) => void) {
+    await Promise.all([
+      tween(this.scene, { targets: this.body, scaleY: 0.86, duration: 140, ease: 'Quad.out' }),
+      tween(this.scene, { targets: this.rig, rotation: 2.7, duration: 140 }),
+    ]);
+    this.body.setScale(1);
+    this.scene.time.delayedCall(70, () => onStrike?.(0));
+    await Promise.all([
+      tween(this.scene, { targets: this.container, x: targetX + 110, duration: 140, ease: 'Quad.in' }),
+      tween(this.scene, { targets: this.rig, rotation: -1.9, duration: 120, ease: 'Quad.in' }),
+    ]);
+    await new Promise<void>((r) => this.scene.time.delayedCall(220, () => r()));
+    this.scene.tweens.add({ targets: this.container, x: this.homeX, duration: 380, ease: 'Quad.inOut' });
+    this.scene.tweens.add({ targets: this.rig, rotation: IDLE_ARM, duration: 300, delay: 200 });
+  }
+
+  /** 양손무기 2단계: 무기를 크게 두 바퀴 휘두른다 */
+  private async spin(targetX: number, onStrike?: (n: number) => void) {
+    await tween(this.scene, { targets: this.container, x: targetX - 170, duration: 160, ease: 'Quad.out' });
+    this.scene.time.delayedCall(130, () => onStrike?.(0));
+    this.scene.time.delayedCall(300, () => onStrike?.(1));
+    await tween(this.scene, { targets: this.rig, rotation: IDLE_ARM - Math.PI * 4, duration: 420, ease: 'Sine.inOut' });
+    this.rig.rotation = IDLE_ARM;
+    this.returnHome(120);
+  }
+
+  /** 양손무기 3단계: 높이 뛰어올라 적 위로 내려꽂는다 */
+  private async leapCrash(targetX: number, onStrike?: (n: number) => void) {
+    await tween(this.scene, { targets: this.rig, rotation: 3.4, duration: 200, ease: 'Quad.out' });
+    await tween(this.scene, { targets: this.container, x: targetX - 140, y: this.groundY - 190, duration: 260, ease: 'Quad.out' });
+    await new Promise<void>((r) => this.scene.time.delayedCall(90, () => r()));
+    await Promise.all([
+      tween(this.scene, { targets: this.container, y: this.groundY, duration: 120, ease: 'Quad.in' }),
+      tween(this.scene, { targets: this.rig, rotation: -1.0, duration: 120, ease: 'Quad.in' }),
+    ]);
+    onStrike?.(0);
+    this.returnHome(260);
+  }
+
+  /** 활: 앞으로 겨누고 시위를 당긴다 (3단계 이상은 오래 힘을 모음). 놓는 순간 끝남 */
+  private async bowDraw(tier: number) {
+    await tween(this.scene, { targets: this.rig, rotation: -1.2, duration: 150, ease: 'Quad.out' });
+    await tween(this.scene, { targets: this.body, x: -10, duration: tier >= 3 ? 420 : 140, ease: 'Sine.out' });
+    this.scene.tweens.add({ targets: this.body, x: 0, duration: 200, ease: 'Back.out' });
+    this.scene.tweens.add({ targets: this.rig, rotation: IDLE_ARM, duration: 300, delay: tier >= 2 ? 420 : 220 });
   }
 
   /** 한손검 베기: 뒤로 젖혔다가 앞으로 뛰어들며 내려벤다 */
@@ -210,7 +307,7 @@ export class HeroView implements ActorView {
   /** 필살기 기 모으기: 무기를 높이 치켜든다 */
   async charge(): Promise<void> {
     this.resetPose();
-    for (const img of this.images) img.setTint(0xffd36a);
+    for (const img of this.images) img.setTint(0x8a1a22);
     await tween(this.scene, { targets: this.rig, rotation: 3.0, duration: 280, ease: 'Back.out' });
     await tween(this.scene, { targets: this.body, scale: 1.08, duration: 180, yoyo: true });
     this.restoreTints();

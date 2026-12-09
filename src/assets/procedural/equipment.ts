@@ -45,6 +45,8 @@ export const WEAPON_SIZE: Record<string, [number, number, number]> = {
   knightsword: [36, 150, 0.8],
   greatsword: [40, 190, 0.84],
   axe: [64, 170, 0.86],
+  bow: [40, 150, 0.5],
+  longbow: [46, 190, 0.5],
 };
 
 function drawWeaponShape(g: G, kind: string, ox = 0, oy = 0) {
@@ -74,6 +76,31 @@ function drawWeaponShape(g: G, kind: string, ox = 0, oy = 0) {
       poly(g, o([[16, 150], [24, 150], [24, 182], [16, 182]]), SIL);
       g.fillStyle(0x2a2436, 1).fillCircle(20 + ox, 185 + oy, 6);
       break;
+    case 'bow':
+    case 'longbow': {
+      // 활: 활대는 앞(오른쪽, 적 쪽)으로 휘고 시위는 뒤(왼쪽, 쏘는 사람 쪽). 손잡이가 가운데
+      const h = kind === 'bow' ? 150 : 190;
+      const w = kind === 'bow' ? 40 : 46;
+      const tipX = 8;
+      const limb = [
+        [tipX, 2],
+        [tipX + 10, h * 0.12],
+        [w - 8, h * 0.32],
+        [w - 6, h * 0.5],
+        [w - 8, h * 0.68],
+        [tipX + 10, h * 0.88],
+        [tipX, h - 2],
+      ];
+      g.lineStyle(kind === 'bow' ? 6 : 7, 0x1a1410, 1);
+      g.strokePoints(pts(o(limb)), false);
+      line(g, o(limb.map(([x, y]) => [x + 2, y])), kind === 'bow' ? 0x6a5a4a : 0x8a5a3a, 0.8, 2);
+      line(g, o([[tipX, 2], [tipX, h - 2]]), 0xb8bdd6, 0.6, 1);
+      poly(g, o([[w - 13, h * 0.45], [w - 2, h * 0.45], [w - 2, h * 0.55], [w - 13, h * 0.55]]), 0x3a2a20);
+      // 활 끝의 뾰족한 장식
+      poly(g, o([[tipX, 0], [tipX - 6, -2], [tipX - 2, 8]]), 0x2a2436);
+      poly(g, o([[tipX, h], [tipX - 6, h + 2], [tipX - 2, h - 8]]), 0x2a2436);
+      break;
+    }
     case 'axe':
       poly(g, o([[29, 20], [35, 20], [35, 168], [29, 168]]), 0x2a1f1a);
       poly(g, o([[35, 14], [62, 4], [60, 30], [64, 56], [35, 50]]), STEEL);
@@ -146,15 +173,16 @@ function drawHelm(scene: Phaser.Scene, key: string, kind: string) {
       glow(g, 48, 35, 3, 0x9fd8ff, 3, 0.22);
     } else {
       // 두건 (묘지기 두건은 해골 가면)
-      poly(g, [[14, 22], [26, 4], [44, 8], [54, 28], [52, 50], [42, 64], [18, 64], [8, 48], [8, 30]], kind === 'gravehood' ? 0x101a12 : SIL);
-      line(g, [[44, 8], [54, 28], [52, 50], [42, 64]], kind === 'gravehood' ? 0x5fd16a : RIM, 0.8);
+      poly(g, [[10, 64], [8, 42], [12, 24], [4, 2], [30, 10], [48, 16], [56, 32], [54, 64]], kind === 'gravehood' ? 0x101a12 : SIL);
+      line(g, [[4, 2], [30, 10], [48, 16], [56, 32], [54, 64]], kind === 'gravehood' ? 0x5fd16a : RIM, 0.8);
       if (kind === 'gravehood') {
         g.fillStyle(0xd8cfb8, 1).fillEllipse(41, 40, 22, 26);
         g.fillStyle(0x1a1410, 1).fillCircle(36, 37, 3.5).fillCircle(46, 37, 3.5);
       } else {
-        poly(g, [[30, 26], [50, 30], [48, 48], [32, 46]], 0x020203);
-        glow(g, 38, 37, 4, 0x9fd8ff, 4, 0.18);
-        glow(g, 46, 37, 4, 0x9fd8ff, 4, 0.18);
+        poly(g, [[30, 26], [53, 31], [50, 52], [33, 50]], 0x010102);
+        g.lineStyle(2, 0xd8f0ff, 1);
+        g.lineBetween(36, 38, 43, 36);
+        g.lineBetween(46, 36.5, 51, 34.5);
       }
     }
   });

@@ -13,7 +13,7 @@
   "magicResist": { "name": "마법 저항", "prefix": "축복받은", "kind": "stat", "key": "magicResist", "format": "pct", "range": [0.04, 0.12], "slots": ["helmet", "armor", "ring"], "weight": 6 },
 
   "block_sword": { "name": "검 블록 효과", "prefix": "칼날의", "kind": "block", "key": "sword", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "gloves", "ring"], "weight": 8 },
-  "block_magic": { "name": "마법 블록 효과", "prefix": "마력의", "kind": "block", "key": "magic", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "offhand", "ring"], "classes": ["grimoire", "sword1h", "greatsword", "axe"], "weight": 8 },
+  "block_magic": { "name": "마법 블록 효과", "prefix": "마력의", "kind": "block", "key": "magic", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "offhand", "ring"], "classes": ["grimoire", "sword1h", "greatsword", "axe", "bow"], "weight": 8 },
   "block_shield": { "name": "방패 블록 효과", "prefix": "방벽의", "kind": "block", "key": "shield", "format": "pct", "range": [0.08, 0.2], "slots": ["offhand", "armor"], "classes": ["shield"], "weight": 8 },
   "block_potion": { "name": "물약 블록 효과", "prefix": "치유의", "kind": "block", "key": "potion", "format": "pct", "range": [0.08, 0.2], "slots": ["ring", "armor", "necklace"], "weight": 8 },
   "block_skull": { "name": "해골 블록 효과", "prefix": "망령의", "kind": "block", "key": "skull", "format": "pct", "range": [0.08, 0.2], "slots": ["necklace", "ring", "helmet"], "weight": 8 },

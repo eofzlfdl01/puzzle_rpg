@@ -462,23 +462,11 @@ export class BattleScene extends Phaser.Scene {
 
     switch (effect) {
       case 'physical':
-        audio.play('sfx_slash');
-        await view.attack('physical', target?.homeX ?? view.homeX + dir * 300, tier);
-        // 양손무기 내려찍기: 땅이 울린다
-        if (view === this.heroView && this.heroView.physicalStyle === 'slam' && target) {
-          this.fx.ring(target.homeX, this.L.groundY - 10, 0xd8c8b0, 2 + tier * 0.4);
-          this.fx.burst(target.homeX, this.L.groundY - 4, 0x8a7a6a, 14 + tier * 6, 'shard', { speed: [120, 380], gravity: 900 });
-          this.fx.shake(0.008 + tier * 0.003, 160);
-        }
+        await this.physicalStrike(view, target, tier, dir);
         break;
-      case 'magic': {
-        audio.play('sfx_magic');
-        await view.attack('magic', target?.homeX ?? view.homeX + dir * 300, tier);
-        // 마도서가 있으면 책에서 발사
-        const from = view === this.heroView ? this.heroView.castPoint : { x: view.homeX + dir * 60, y: view.centerY - 40 };
-        if (target) await this.fx.projectile(from.x, from.y, target.homeX, target.centerY, color, 0.7 + tier * 0.3);
+      case 'magic':
+        await this.castSpell(view, target, tier, dir, color);
         break;
-      }
       case 'shield':
         audio.play('sfx_shield');
         this.fx.ring(view.homeX, view.centerY, color, 1.4 + tier * 0.4);
@@ -501,6 +489,74 @@ export class BattleScene extends Phaser.Scene {
     await wait(this, 280 + (tier >= 3 ? 150 : 0));
   }
 
+  /**
+   * 물리 공격 연출: 주인공은 무기 종류 × 단계마다 모션이 다르고, 타격마다 베기 자국이 남는다.
+   * 몬스터는 기존 돌진 공격.
+   */
+  private async physicalStrike(view: ActorView, target: ActorView | undefined, tier: number, dir: number): Promise<void> {
+    const tx = target?.homeX ?? view.homeX + dir * 300;
+    if (view !== this.heroView || !target) {
+      audio.play('sfx_slash');
+      await view.attack('physical', tx, tier);
+      return;
+    }
+    const style = this.heroView.physicalStyle;
+    if (style === 'bow') {
+      // 활: 1 한 발 / 2 세 발 / 3+ 힘을 모은 관통 사격
+      await this.heroView.attack('physical', tx, tier);
+      const from = this.heroView.bowPoint;
+      if (tier >= 3) {
+        audio.play('sfx_magic');
+        await this.fx.arrow(from.x, from.y, target.homeX, target.centerY, { charged: true, color: tier >= 4 ? 0xff3a2a : 0xc8d8ff });
+        this.fx.shake(0.012, 200);
+      } else {
+        const n = tier === 2 ? 3 : 1;
+        const shots: Promise<void>[] = [];
+        for (let i = 0; i < n; i++) {
+          this.time.delayedCall(i * 90, () => audio.play('sfx_slash'));
+          shots.push(
+            new Promise((r) =>
+              this.time.delayedCall(i * 90, () => void this.fx.arrow(from.x, from.y + (i - 1) * 6, target.homeX, target.centerY + (i - 1) * 24).then(r)),
+            ),
+          );
+        }
+        await Promise.all(shots);
+      }
+      return;
+    }
+    // 근접: 타격 순간마다 베기 자국 (단계가 높을수록 크게, 방향을 번갈아)
+    audio.play('sfx_slash');
+    await this.heroView.attack('physical', tx, tier, (n) => {
+      if (n > 0) audio.play('sfx_slash');
+      const flip = n % 2 === 1;
+      this.fx.slash(target.homeX + (flip ? 10 : -10), target.centerY + (flip ? -20 : 10), 0xffe8e8, 0.8 + tier * 0.25);
+      if (flip) this.fx.slash(target.homeX, target.centerY, 0xd8c8ff, 0.7 + tier * 0.2);
+      if (style === 'slam') {
+        // 양손무기: 땅이 울린다 (3단계 이상은 크게 갈라짐)
+        this.fx.ring(target.homeX, this.L.groundY - 10, 0xd8c8b0, 2 + tier * 0.5);
+        this.fx.burst(target.homeX, this.L.groundY - 4, 0x3a2a24, 14 + tier * 8, 'shard', { speed: [120, 420], gravity: 900 });
+        this.fx.shake(0.008 + tier * 0.003, 160);
+      }
+    });
+  }
+
+  /** 마법 연출: 1 마력탄 / 2 땅에서 솟는 가시 / 3+ 하늘에서 떨어지는 운석 */
+  private async castSpell(view: ActorView, target: ActorView | undefined, tier: number, dir: number, color: number): Promise<void> {
+    audio.play('sfx_magic');
+    await view.attack('magic', target?.homeX ?? view.homeX + dir * 300, tier);
+    if (!target) return;
+    if (tier >= 3) {
+      if (tier >= 4) this.fx.vignette(0x2a0618, 1200, 0.9);
+      await this.fx.meteor(target.homeX, this.L.groundY, color, tier >= 4 ? 1.5 : 1);
+    } else if (tier === 2) {
+      await this.fx.spikes(target.homeX, this.L.groundY, color);
+    } else {
+      // 마도서가 있으면 책에서 발사
+      const from = view === this.heroView ? this.heroView.castPoint : { x: view.homeX + dir * 60, y: view.centerY - 40 };
+      await this.fx.projectile(from.x, from.y, target.homeX, target.centerY, color, 1);
+    }
+  }
+
   private async playUltimate(e: Extract<BattleEvent, { kind: 'ultimate' }>): Promise<void> {
     const view = this.actors.get(e.actor)!;
     const actor = this.battle.get(e.actor);
@@ -516,9 +572,10 @@ export class BattleScene extends Phaser.Scene {
     const view = this.actors.get(e.actor)!;
     const r = e.result;
     if (r.kind === 'damage') {
+      // 필살기 타격은 그 무기의 가장 강한 모션
       const target = this.actors.get(r.target);
-      audio.play('sfx_slash');
-      await view.attack('physical', target?.homeX ?? view.homeX, 4);
+      const dir = this.battle.get(e.actor).team === 'player' ? 1 : -1;
+      await this.physicalStrike(view, target, 4, dir);
     } else if (r.kind === 'shield') {
       audio.play('sfx_shield');
       this.fx.ring(view.homeX, view.centerY, COLORS.shield, 3);
@@ -589,7 +646,10 @@ export class BattleScene extends Phaser.Scene {
         view.hurt();
         audio.play(tier >= 4 ? 'sfx_execute' : 'sfx_hit');
         if (entry.type === 'sword') this.fx.slash(view.homeX, view.centerY, 0xffe8e8, 0.8 + tier * 0.25);
-        this.fx.burst(view.homeX, view.centerY, BLOCK_COLORS[entry.type], 10 + tier * 8);
+        // 핏빛 파편(검) / 보랏빛 재(마법) + 작은 불티 몇 개
+        const blood = entry.type !== 'magic';
+        this.fx.burst(view.homeX, view.centerY, blood ? 0x5a0808 : 0x2a0a3a, 8 + tier * 6, 'shard', { speed: [100, 380], gravity: 900, life: 650 });
+        this.fx.burst(view.homeX, view.centerY, blood ? 0xffc8b0 : BLOCK_COLORS.magic, 3 + tier * 3, 'spark', { speed: [80, 260], gravity: 200, life: 350 });
         this.fx.shake(0.003 + tier * 0.003, 90 + tier * 40);
         if (tier >= 4) {
           // 처형: 화면이 멈칫 + 번쩍 + 확대

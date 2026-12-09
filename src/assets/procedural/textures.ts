@@ -139,47 +139,53 @@ const RIM = COLORS.rim;
 
 function drawHeroPart(scene: Phaser.Scene, key: string, part: string) {
   switch (part) {
+    // 둥근 곳 없이 각지고 마른 실루엣: 찢어진 망토, 뾰족한 두건, 가는 사지
     case 'legs': {
-      const back: Pt[] = [[20, 0], [34, 0], [32, 62], [36, 74], [14, 74], [20, 62]];
-      const front: Pt[] = [[38, 0], [52, 0], [54, 62], [62, 74], [38, 74], [40, 62]];
+      const tatters: Pt[] = [[2, 0], [42, 0], [36, 38], [30, 76], [25, 56], [19, 76], [13, 54], [7, 72], [2, 48]];
+      const back: Pt[] = [[24, 0], [32, 0], [31, 58], [35, 72], [20, 74], [26, 58]];
+      const front: Pt[] = [[40, 0], [49, 0], [51, 56], [64, 74], [42, 74], [44, 56]];
       draw(scene, key, 70, 76, (g) => {
-        poly(g, back, darken(SIL, -0.2));
+        poly(g, tatters, 0x040306);
+        poly(g, back, 0x0c0a12);
         poly(g, front, SIL);
-        outline(g, [[52, 0], [54, 62], [62, 74]], RIM, 0.8);
+        outline(g, [[49, 0], [51, 56], [64, 74]], RIM, 0.8);
       });
       break;
     }
     case 'torso': {
-      const body: Pt[] = [[22, 0], [68, 0], [78, 30], [74, 70], [86, 104], [4, 104], [16, 70], [12, 30]];
+      // 뾰족한 어깨 + 좁은 허리 + 들쭉날쭉한 옷자락
+      const body: Pt[] = [
+        [34, 0], [56, 0], [88, 6], [72, 24], [65, 58], [82, 104], [70, 93], [60, 106], [50, 94], [40, 106],
+        [30, 93], [20, 106], [12, 92], [5, 104], [23, 58], [18, 24], [2, 10],
+      ];
       draw(scene, key, 90, 106, (g) => {
         poly(g, body, SIL);
-        g.fillStyle(RIM, 0.35);
-        g.fillRect(16, 62, 58, 6);
-        outline(g, [[68, 0], [78, 30], [74, 70], [86, 104]], RIM, 0.9);
+        g.fillStyle(RIM, 0.3).fillRect(24, 58, 42, 4);
+        g.lineStyle(2, RIM, 0.35).lineBetween(26, 8, 62, 56);
+        outline(g, [[56, 0], [88, 6], [72, 24], [65, 58], [82, 104]], RIM, 0.9);
       });
       break;
     }
     case 'head': {
-      const hood: Pt[] = [[14, 22], [26, 4], [44, 8], [54, 28], [52, 50], [42, 64], [18, 64], [8, 48], [8, 30]];
+      // 뒤로 꺾인 뾰족한 두건, 안은 완전한 어둠, 가늘게 빛나는 눈
+      const hood: Pt[] = [[10, 64], [8, 42], [12, 24], [4, 2], [30, 10], [48, 16], [56, 32], [54, 64]];
       draw(scene, key, 62, 66, (g) => {
         poly(g, hood, SIL);
-        outline(g, [[44, 8], [54, 28], [52, 50], [42, 64]], RIM, 0.9);
-        poly(g, [[30, 26], [50, 30], [48, 48], [32, 46]], 0x020203);
-        glow(g, 38, 37, 4, 0x9fd8ff, 4, 0.18);
-        glow(g, 46, 37, 4, 0x9fd8ff, 4, 0.18);
-        g.fillStyle(0xe8f6ff, 1);
-        g.fillCircle(38, 37, 1.8);
-        g.fillCircle(46, 37, 1.8);
+        outline(g, [[4, 2], [30, 10], [48, 16], [56, 32], [54, 64]], RIM, 0.9);
+        poly(g, [[30, 26], [53, 31], [50, 52], [33, 50]], 0x010102);
+        glow(g, 40, 37, 5, 0x9fd8ff, 3, 0.12);
+        glow(g, 48, 36, 5, 0x9fd8ff, 3, 0.12);
+        g.lineStyle(2, 0xd8f0ff, 1);
+        g.lineBetween(36, 38, 43, 36);
+        g.lineBetween(46, 36.5, 51, 34.5);
       });
       break;
     }
     case 'arm':
       draw(scene, key, 24, 74, (g) => {
-        g.fillStyle(SIL, 1);
-        g.fillRoundedRect(4, 0, 16, 64, 8);
-        g.fillCircle(12, 64, 9);
-        g.lineStyle(2, RIM, 0.7);
-        g.lineBetween(19, 6, 19, 58);
+        poly(g, [[8, 0], [17, 0], [15, 54], [19, 62], [13, 74], [6, 62], [9, 54]], SIL);
+        poly(g, [[15, 64], [22, 70], [16, 70]], SIL);
+        g.lineStyle(2, RIM, 0.7).lineBetween(16, 4, 15, 52);
       });
       break;
   }
@@ -446,6 +452,23 @@ function drawFx(scene: Phaser.Scene, key: string, kind: string, L: Layout) {
           g.beginPath();
           g.arc(100, 100, 80, -1.3, 1.3, false);
           g.strokePath();
+        }
+      });
+      break;
+    case 'arrow':
+      // 화살 (오른쪽을 향함): 깃 + 대 + 촉
+      draw(scene, key, 90, 14, (g) => {
+        g.fillStyle(0x8a8290, 1).fillTriangle(0, 1, 14, 7, 0, 13);
+        g.lineStyle(3, 0x2a2026, 1).lineBetween(6, 7, 76, 7);
+        g.fillStyle(0xd8dcef, 1).fillTriangle(72, 1, 90, 7, 72, 13);
+      });
+      break;
+    case 'smoke':
+      // 검은 연기 덩어리 (보통 섞기로 쓰면 어둡게 깔림)
+      draw(scene, key, 64, 64, (g) => {
+        for (let i = 6; i >= 1; i--) {
+          g.fillStyle(0xffffff, 0.12);
+          g.fillCircle(32 + Math.sin(i) * 4, 32 + Math.cos(i * 1.3) * 4, 5 + i * 4.5);
         }
       });
       break;
