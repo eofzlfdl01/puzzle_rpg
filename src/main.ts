@@ -41,3 +41,8 @@ else {
   };
   window.addEventListener('resize', onResize);
 }
+
+// 배포판만: 오프라인에서도 열리도록 서비스 워커 등록 (홈 화면에 추가한 앱용)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

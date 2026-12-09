@@ -81,8 +81,8 @@ class AudioManager {
       src.connect(this.bgmOut);
       src.start();
       this.stopLoop = () => src.stop();
-    } else if (SOUNDS[key]?.fallback === 'drone') {
-      this.stopLoop = startDrone(this.ctx, this.bgmOut);
+    } else if (SOUNDS[key]?.fallback.startsWith('drone')) {
+      this.stopLoop = startDrone(this.ctx, this.bgmOut, SOUNDS[key].fallback.split(':')[1]);
     }
   }
 

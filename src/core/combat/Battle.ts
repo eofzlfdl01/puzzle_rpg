@@ -90,10 +90,49 @@ export class Battle {
 
   private applyStartBonuses(p: Participant) {
     if (p.mods.soulVessel > 0) p.gauge = Math.min(this.cfg.balance.gauge.max, p.gauge + p.mods.soulVessel);
+    // 그림자 분신: 상대의 능력치를 베껴 온다
+    const copy = p.traits.copyStats;
+    const foe = this.participants.find((x) => x.team !== p.team);
+    if (copy && foe) {
+      p.stats.atk = Math.round(foe.stats.atk * copy);
+      p.stats.mag = Math.round(foe.stats.mag * copy);
+      p.stats.def = Math.round(foe.stats.def * copy);
+      p.stats.maxHp = Math.round(foe.stats.maxHp * copy);
+      p.stats.critChance = foe.stats.critChance;
+      p.hp = p.stats.maxHp;
+    }
   }
+
+  /** 적의 패턴으로 줄어드는 내 제한 시간 (초) */
+  timeReduction(): number {
+    return this.participants.filter((p) => p.team === 'enemy' && isAlive(p)).reduce((s, p) => s + (p.traits.timeReduce ?? 0), 0);
+  }
+
+  /** 지금 보드에 있는 저주 블록 수 */
+  curseCount(): number {
+    let n = 0;
+    for (const row of this.board.cells) for (const b of row) if (b?.mod === 'curse') n++;
+    return n;
+  }
+
+  /** 막을 수 없는 지속 피해 (쉴드는 먼저 깎임) */
+  private dot(target: Participant, amount: number, source: 'poison' | 'curse', events: BattleEvent[]) {
+    const { toHp, shieldLeft } = absorbWithShield(amount, target.shield);
+    target.shield = shieldLeft;
+    target.hp = Math.max(0, target.hp - toHp);
+    events.push({ kind: 'dot', target: target.id, source, amount, hp: target.hp, shield: target.shield });
+  }
+
+  private readonly ownTurns = new Map<string, number>();
 
   get rule(): MatchRule {
     return this.cfg.balance.match;
+  }
+
+  /** 매치 크기에 따른 시작 단계 (5개 이상 = 2단계) */
+  startTierOf(size: number): number {
+    const c = this.cfg.balance.chain;
+    return size >= c.bigMatchSize ? c.bigMatchTier : 1;
   }
 
   get maxTier(): number {
@@ -157,6 +196,28 @@ export class Battle {
       if (actor.mods.gaugePerTurn > 0) {
         const r = this.gainGauge(actor, actor.mods.gaugePerTurn, events);
         if (r) events.push({ kind: 'bonus', actor: actor.id, name: '해골 반지', results: [r] });
+      }
+      const n = (this.ownTurns.get(actor.id) ?? 0) + 1;
+      this.ownTurns.set(actor.id, n);
+      // 저주 블록과 독: 상대 턴 시작마다 피해
+      const foes = this.opponentsOf(actor);
+      const curses = this.curseCount();
+      if (curses > 0 && foes.length) this.dot(actor, Math.max(1, Math.round(actor.stats.maxHp * this.cfg.balance.special.curseDamagePct * curses)), 'curse', events);
+      const poison = foes.reduce((s, f) => s + (f.traits.poison ?? 0), 0);
+      if (poison > 0) this.dot(actor, Math.max(1, Math.round(actor.stats.maxHp * poison)), 'poison', events);
+      if (curses > 0 || poison > 0) {
+        events.push(...this.checkDeaths());
+        if (this.winner) return events;
+      }
+      // 보스 패턴: n번째 턴마다 힘 모으기 / 보드 뒤섞기
+      const t = actor.traits;
+      if (t.chargeEvery && n % t.chargeEvery === 0) {
+        actor.gauge = this.cfg.balance.gauge.max;
+        events.push({ kind: 'charge', actor: actor.id });
+      }
+      if (t.shuffleEvery && n % t.shuffleEvery === 0) {
+        shuffleBoard(this.board, this.boardRng, this.rule);
+        events.push({ kind: 'scramble', actor: actor.id, cells: this.snapshot() });
       }
       // 기절: 이번 턴을 건너뜀
       const stun = statusOf(actor, 'stun');
@@ -307,7 +368,7 @@ export class Battle {
     const extraShapes = this.cfg.balance.extraTurn.shapes;
     for (const step of steps) {
       const groups: CascadeGroupInfo[] = step.groups.map((group) => {
-        const merges = pushToChain(chain, group.type, this.maxTier);
+        const merges = pushToChain(chain, group.type, this.maxTier, this.startTierOf(group.cells.length));
         ctx.matchCount++;
         ctx.biggest = Math.max(ctx.biggest, group.cells.length);
         if (extraShapes.includes(group.shape)) ctx.bigShape = true;
@@ -570,6 +631,30 @@ export class Battle {
     return events;
   }
 
+  /** 방해형·보스: 턴이 끝날 때 보드의 블록에 저주·사슬을 건다 */
+  private disrupt(actor: Participant, events: BattleEvent[]) {
+    const t = actor.traits;
+    if (!isAlive(actor) || (!t.curseBlocks && !t.chainBlocks)) return;
+    if (t.disruptChance !== undefined && !this.combatRng.chance(t.disruptChance)) return;
+    const free: { r: number; c: number }[] = [];
+    this.board.cells.forEach((row, r) => row.forEach((b, c) => b && !b.mod && free.push({ r, c })));
+    this.combatRng.shuffle(free);
+    const changes: { id: number; r: number; c: number; mod: 'curse' | 'chain' }[] = [];
+    const apply = (count: number, mod: 'curse' | 'chain') => {
+      for (let i = 0; i < count && free.length; i++) {
+        const p = free.pop()!;
+        const b = this.board.cells[p.r][p.c]!;
+        b.mod = mod;
+        changes.push({ id: b.id, r: p.r, c: p.c, mod });
+      }
+    };
+    apply(t.curseBlocks ?? 0, 'curse');
+    apply(t.chainBlocks ?? 0, 'chain');
+    if (!changes.length) return;
+    events.push({ kind: 'blockMod', actor: actor.id, changes });
+    this.ensureMovesExist(events);
+  }
+
   private endTurn(earnedExtra: boolean): BattleEvent[] {
     if (this.winner) return [];
     const actor = this.active;
@@ -579,6 +664,7 @@ export class Battle {
       return [{ kind: 'extraTurn', actor: actor.id }];
     }
     const events: BattleEvent[] = [];
+    this.disrupt(actor, events);
     // 약화는 걸린 쪽의 턴이 끝날 때마다 1씩 줄어듦
     const weaken = statusOf(actor, 'weaken');
     if (weaken && --weaken.turns <= 0) this.expireStatus(actor, 'weaken', events);

@@ -1,0 +1,139 @@
+{
+  "_설명": "챕터 데이터 (1장 ch1.json 설명 참고). chest: after 스테이지를 깨면 지도에 보물 상자(미믹 전투)가 나타남",
+  "id": 2,
+  "name": "역병의 늪",
+  "background": "bg_ch2",
+  "eliteChance": 0.12,
+  "campAfter": 5,
+  "stages": [
+    {
+      "no": 1,
+      "name": "썩은 물가",
+      "waves": [
+        "plague_rats",
+        "bog_horror"
+      ],
+      "ilvl": 6,
+      "scale": 1.3,
+      "atkScale": 2.4,
+      "timeLimit": true
+    },
+    {
+      "no": 2,
+      "name": "쥐의 굴",
+      "waves": [
+        "swamp_witch",
+        "plague_rats"
+      ],
+      "ilvl": 6,
+      "scale": 1.34,
+      "atkScale": 2.48,
+      "timeLimit": true
+    },
+    {
+      "no": 3,
+      "name": "녹색 안개",
+      "waves": [
+        "bog_horror",
+        "plague_rats",
+        "swamp_witch"
+      ],
+      "ilvl": 7,
+      "scale": 1.38,
+      "atkScale": 2.56,
+      "timeLimit": true
+    },
+    {
+      "no": 4,
+      "name": "가라앉은 다리",
+      "waves": [
+        "plague_rats",
+        "plague_rats",
+        "bog_horror"
+      ],
+      "ilvl": 7,
+      "scale": 1.42,
+      "atkScale": 2.64,
+      "timeLimit": true
+    },
+    {
+      "no": 5,
+      "name": "거머리 웅덩이",
+      "waves": [
+        "swamp_witch",
+        "giant_leech"
+      ],
+      "ilvl": 8,
+      "scale": 1.46,
+      "atkScale": 2.72,
+      "timeLimit": true,
+      "boss": "mid"
+    },
+    {
+      "no": 6,
+      "name": "마녀의 오두막",
+      "waves": [
+        "bog_horror",
+        "swamp_witch",
+        "plague_rats"
+      ],
+      "ilvl": 8,
+      "scale": 1.5,
+      "atkScale": 2.8,
+      "timeLimit": true
+    },
+    {
+      "no": 7,
+      "name": "뼈 늪",
+      "waves": [
+        "swamp_witch",
+        "bog_horror",
+        "bog_horror"
+      ],
+      "ilvl": 9,
+      "scale": 1.54,
+      "atkScale": 2.88,
+      "timeLimit": true
+    },
+    {
+      "no": 8,
+      "name": "독의 샘",
+      "waves": [
+        "plague_rats",
+        "swamp_witch",
+        "swamp_witch"
+      ],
+      "ilvl": 9,
+      "scale": 1.58,
+      "atkScale": 2.96,
+      "timeLimit": true
+    },
+    {
+      "no": 9,
+      "name": "썩은 숲",
+      "waves": [
+        "bog_horror",
+        "plague_rats",
+        "bog_horror"
+      ],
+      "ilvl": 10,
+      "scale": 1.62,
+      "atkScale": 3.04,
+      "timeLimit": true
+    },
+    {
+      "no": 10,
+      "name": "어미의 둥지",
+      "waves": [
+        "swamp_witch",
+        "bog_horror",
+        "plague_mother"
+      ],
+      "ilvl": 10,
+      "scale": 1.66,
+      "atkScale": 3.12,
+      "timeLimit": true,
+      "boss": "field"
+    }
+  ]
+}

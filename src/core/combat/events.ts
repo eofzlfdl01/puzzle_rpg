@@ -42,6 +42,14 @@ export type BattleEvent =
   | { kind: 'ultimate'; actor: string; id: string; name: string }
   /** 필살기의 효과 하나 (여러 번 때리면 여러 개, 사이에 적 교체가 끼어들 수 있음) */
   | { kind: 'ultimateHit'; actor: string; result: EffectResult }
+  /** 매 턴 피해: 독(보스 패턴) 또는 보드에 남은 저주 블록 */
+  | { kind: 'dot'; target: string; source: 'poison' | 'curse'; amount: number; hp: number; shield: number }
+  /** 저주·사슬 블록이 생김 */
+  | { kind: 'blockMod'; actor: string; changes: { id: number; r: number; c: number; mod: 'curse' | 'chain' }[] }
+  /** 보스가 힘을 모음 (다음은 필살기) */
+  | { kind: 'charge'; actor: string }
+  /** 보스가 보드를 뒤섞음 */
+  | { kind: 'scramble'; actor: string; cells: Cell[][] }
   /** 회복 물약 사용 (턴 소모 없음) */
   | { kind: 'potion'; actor: string; result: EffectResult }
   /** 장비 옵션·유니크 효과로 생긴 추가 효과 (이름과 결과) */

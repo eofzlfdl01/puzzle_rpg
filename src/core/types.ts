@@ -10,7 +10,8 @@ export interface Block {
   /** 화면에서 같은 블록을 추적하기 위한 고유 번호 */
   id: number;
   type: BlockType;
-  // TODO(6단계): 저주/사슬 같은 특수 상태는 여기에 플래그로 추가
+  /** 특수 블록: curse(터뜨리기 전까지 내 턴마다 피해) / chain(잠겨서 못 움직임, 매치로는 터짐) */
+  mod?: 'curse' | 'chain';
 }
 
 export type Cell = Block | null;

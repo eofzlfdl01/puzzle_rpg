@@ -1,0 +1,139 @@
+{
+  "_설명": "챕터 데이터 (1장 ch1.json 설명 참고). chest: after 스테이지를 깨면 지도에 보물 상자(미믹 전투)가 나타남",
+  "id": 3,
+  "name": "무너진 성당",
+  "background": "bg_ch3",
+  "eliteChance": 0.12,
+  "campAfter": 5,
+  "stages": [
+    {
+      "no": 1,
+      "name": "무너진 정문",
+      "waves": [
+        "fallen_monk",
+        "gargoyle"
+      ],
+      "ilvl": 11,
+      "scale": 1.6,
+      "atkScale": 3.6,
+      "timeLimit": true
+    },
+    {
+      "no": 2,
+      "name": "부서진 회랑",
+      "waves": [
+        "inquisitor",
+        "fallen_monk"
+      ],
+      "ilvl": 11,
+      "scale": 1.65,
+      "atkScale": 3.7,
+      "timeLimit": true
+    },
+    {
+      "no": 3,
+      "name": "깨진 스테인드글라스",
+      "waves": [
+        "gargoyle",
+        "fallen_monk",
+        "inquisitor"
+      ],
+      "ilvl": 12,
+      "scale": 1.7,
+      "atkScale": 3.8,
+      "timeLimit": true
+    },
+    {
+      "no": 4,
+      "name": "침묵의 예배당",
+      "waves": [
+        "fallen_monk",
+        "fallen_monk",
+        "gargoyle"
+      ],
+      "ilvl": 12,
+      "scale": 1.75,
+      "atkScale": 3.9,
+      "timeLimit": true
+    },
+    {
+      "no": 5,
+      "name": "종탑",
+      "waves": [
+        "inquisitor",
+        "bell_gargoyle"
+      ],
+      "ilvl": 13,
+      "scale": 1.8,
+      "atkScale": 4,
+      "timeLimit": true,
+      "boss": "mid"
+    },
+    {
+      "no": 6,
+      "name": "고해실",
+      "waves": [
+        "gargoyle",
+        "inquisitor",
+        "fallen_monk"
+      ],
+      "ilvl": 13,
+      "scale": 1.85,
+      "atkScale": 4.1,
+      "timeLimit": true
+    },
+    {
+      "no": 7,
+      "name": "지하 납골당",
+      "waves": [
+        "inquisitor",
+        "gargoyle",
+        "gargoyle"
+      ],
+      "ilvl": 14,
+      "scale": 1.9,
+      "atkScale": 4.2,
+      "timeLimit": true
+    },
+    {
+      "no": 8,
+      "name": "이단의 제단",
+      "waves": [
+        "fallen_monk",
+        "inquisitor",
+        "inquisitor"
+      ],
+      "ilvl": 14,
+      "scale": 1.95,
+      "atkScale": 4.3,
+      "timeLimit": true
+    },
+    {
+      "no": 9,
+      "name": "피 묻은 성가대석",
+      "waves": [
+        "gargoyle",
+        "fallen_monk",
+        "gargoyle"
+      ],
+      "ilvl": 15,
+      "scale": 2,
+      "atkScale": 4.4,
+      "timeLimit": true
+    },
+    {
+      "no": 10,
+      "name": "대주교의 제단",
+      "waves": [
+        "inquisitor",
+        "gargoyle",
+        "corrupt_archbishop"
+      ],
+      "ilvl": 15,
+      "scale": 2.05,
+      "atkScale": 4.5,
+      "timeLimit": true,
+      "boss": "field"
+    }
+  ]
+}

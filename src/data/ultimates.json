@@ -62,6 +62,31 @@
       { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.25 }
     ]
   },
+  "mother_spores": {
+    "name": "역병 포자",
+    "effects": [
+      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 2.0 },
+      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.2 }
+    ]
+  },
+  "archbishop_judgement": {
+    "name": "타락한 심판",
+    "effects": [
+      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 2.6 },
+      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.25 }
+    ]
+  },
+  "executioner_axe": {
+    "name": "참수",
+    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 4.0 }]
+  },
+  "king_decree": {
+    "name": "무명왕의 칙령",
+    "effects": [
+      { "kind": "damage", "element": "true", "stat": "atk", "mult": 2.5 },
+      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.3 }
+    ]
+  },
   "crow_swarm": {
     "name": "까마귀 떼",
     "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 0.9, "hits": 3 }]

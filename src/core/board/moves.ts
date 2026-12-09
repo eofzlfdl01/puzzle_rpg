@@ -15,7 +15,8 @@ export function isValidMove(board: Board, m: Move, rule: MatchRule = DEFAULT_MAT
   const A = board.get(m.a);
   const B = board.get(m.b);
   if (!A || !B || A.type === B.type) return false;
-  // TODO(6단계): 사슬 블록은 움직일 수 없음
+  // 사슬 블록은 움직일 수 없음
+  if (A.mod === 'chain' || B.mod === 'chain') return false;
   board.swap(m.a, m.b);
   const ok = hasMatchAt(board, m.a, rule) || hasMatchAt(board, m.b, rule);
   board.swap(m.a, m.b);

@@ -8,5 +8,41 @@
       "2": { "text": "해골 블록 효과 +30%", "blocks": { "skull": 0.3 } },
       "4": { "text": "필살기를 쓴 뒤 다음 첫 효과 2배", "mods": { "postUltDouble": 1 } }
     }
+  },
+  "plague": {
+    "name": "역병 의사 세트",
+    "chapter": 2,
+    "pieces": ["plague_mask", "plague_coat", "plague_gloves", "plague_boots"],
+    "bonuses": {
+      "2": { "text": "물약 블록 효과 +40%", "blocks": { "potion": 0.4 } },
+      "4": { "text": "넘친 회복량의 60%가 쉴드로, 받은 피해 15% 반사", "mods": { "overheal": 0.6, "thorns": 0.15 } }
+    }
+  },
+  "heretic": {
+    "name": "이단자 세트",
+    "chapter": 3,
+    "pieces": ["heretic_hood", "heretic_robe", "heretic_gloves", "heretic_boots"],
+    "bonuses": {
+      "2": { "text": "마법 블록 효과 +30%", "blocks": { "magic": 0.3 } },
+      "4": { "text": "마법을 맞춘 턴 적 방어 -30%, 2단계 이상 마법 한 번 더 (50%)", "mods": { "arcaneRift": 0.3, "magicEcho": 0.5 } }
+    }
+  },
+  "warden": {
+    "name": "간수 세트",
+    "chapter": 4,
+    "pieces": ["warden_helm", "warden_plate", "warden_gauntlets", "warden_greaves"],
+    "bonuses": {
+      "2": { "text": "방패 블록 효과 +40%", "blocks": { "shield": 0.4 } },
+      "4": { "text": "내 턴 시작 때 남은 쉴드의 60%로 반격, ㅁ 모양마다 쉴드 +20", "mods": { "ironRetort": 0.6, "squareGuard": 20 } }
+    }
+  },
+  "nameless": {
+    "name": "무명왕 세트",
+    "chapter": 5,
+    "pieces": ["nameless_crown", "nameless_mantle", "nameless_gauntlets", "nameless_boots"],
+    "bonuses": {
+      "2": { "text": "검 블록 효과 +30%", "blocks": { "sword": 0.3 } },
+      "4": { "text": "4단계 효과 +50%, 연쇄 하나당 효과 +10%", "mods": { "executioner": 0.5, "chainMomentum": 0.1 } }
+    }
   }
 }

@@ -27,10 +27,10 @@ interface Stats {
 }
 
 /** 파밍한 장비 흉내: 모든 칸에 그 레벨의 레어 아이템 (무기는 한손검, 왼손은 방패) */
-function farmedGear(ilvl: number, seed: number): Equipment {
+function farmedGear(ilvl: number, seed: number, enhance = 0): Equipment {
   const rng = new Rng(seed * 7919);
   const cfg = DEFAULT_CONFIG.balance.items;
-  const r = (base: string) => rollItem(rng, { ilvl, grade: 'rare', base }, cfg);
+  const r = (base: string) => ({ ...rollItem(rng, { ilvl, grade: 'rare', base }, cfg), enhance });
   return {
     weapon: r(ilvl >= 3 ? 'knight_sword' : 'rusty_sword'),
     offhand: r(ilvl >= 3 ? 'iron_shield' : 'wooden_shield'),
@@ -44,18 +44,18 @@ function farmedGear(ilvl: number, seed: number): Equipment {
   };
 }
 
-function simulate(waves: string[], scale = 1, N = 300, gearIlvl = 0): Stats {
+function simulate(waves: string[], scale = 1, N = 300, gearIlvl = 0, enhance = 0, atkScale?: number): Stats {
   const s: Stats = { wins: 0, heroTurns: 0, hpLeft: 0, moves: 0, matches: 0, maxMatches: 0, extra: 0, heroUlts: 0, enemyUlts: 0 };
   for (let seed = 1; seed <= N; seed++) {
-    const gear = gearIlvl > 0 ? farmedGear(gearIlvl, seed) : starterEquipment();
+    const gear = gearIlvl > 0 ? farmedGear(gearIlvl, seed, enhance) : starterEquipment();
     const hero = makeHero(buildHero(HERO.stats, HERO.ultimate, gear, DEFAULT_CONFIG.balance.items));
     hero.ai = { mistakeChance: 0.35, topN: 3 };
-    const mons = waves.map((k, i) => makeMonster(k, i, { scale }));
+    const mons = waves.map((k, i) => makeMonster(k, i, { scale, atkScale }));
     const battle = new Battle({
       seed,
       participants: [hero, mons[0]],
       reserves: mons.slice(1),
-      summon: (k, id) => makeMonster(k, 0, { id, scale }),
+      summon: (k, id) => makeMonster(k, 0, { id, scale, atkScale }),
     });
     for (let i = 0; i < 600 && !battle.winner; i++) {
       const start = battle.beginTurn();
@@ -105,6 +105,18 @@ describe.runIf(import.meta.env.VITE_SIM)('밸런스 시뮬레이션', () => {
     const ch = CHAPTERS[1];
     console.log(ch.stages.map((st) => report(`${ch.id}-${st.no} ${st.name}`, simulate(st.waves, st.scale, 150), 150)).join('\n'));
   }, 300_000);
+
+  it('2~5챕터 주요 스테이지 (그 레벨의 레어 장비 + 강화 +3)', () => {
+    const lines: string[] = [];
+    for (const id of [2, 3, 4, 5]) {
+      const ch = CHAPTERS[id];
+      for (const no of [1, 5, 9, 10]) {
+        const st = ch.stages[no - 1];
+        lines.push(report(`${id}-${no} ${st.name}`, simulate(st.waves, st.scale, 80, st.ilvl - 1, 3, st.atkScale), 80));
+      }
+    }
+    console.log(lines.join('\n'));
+  }, 600_000);
 
   it('1챕터 스테이지 (그 레벨의 레어 장비를 모두 낀 경우)', () => {
     const ch = CHAPTERS[1];

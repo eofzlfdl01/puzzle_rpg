@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../../audio/AudioManager';
 import { DEFAULT_CONFIG } from '../../core/config';
-import { CHAPTERS, MONSTERS, stageKey, type ChapterDef, type StageDef } from '../../core/data';
+import { CHAPTERS, LAST_CHAPTER, MONSTERS, chapterOpen, stageKey, type ChapterDef, type StageDef } from '../../core/data';
 import { MATERIALS } from '../../core/items/defs';
 import { state } from '../../game/state';
 import type { Layout } from '../layout';
@@ -20,7 +20,10 @@ export class MapScene extends Phaser.Scene {
   }
 
   init(data: { chapter?: number }): void {
-    this.chapter = CHAPTERS[data.chapter ?? 1];
+    // 지정이 없으면 열린 장 중 가장 마지막 장
+    let last = 1;
+    while (last < LAST_CHAPTER && chapterOpen(last + 1, state.save.progress.cleared)) last++;
+    this.chapter = CHAPTERS[data.chapter ?? last];
   }
 
   create(): void {
@@ -31,7 +34,7 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 0, 0, 0);
     this.add.image(0, 0, ch.background).setOrigin(0, 0).setAlpha(0.55);
     this.add.rectangle(0, 0, W, H, 0x07060a, 0.35).setOrigin(0, 0);
-    audio.playLoop('bgm_battle');
+    audio.playLoop(`bgm_ch${ch.id}`);
 
     // 머리: 챕터 이름, 골드·주문서, 저장
     const top = this.L.battleTop + 10;
@@ -46,6 +49,19 @@ export class MapScene extends Phaser.Scene {
       stroke: '#000',
       strokeThickness: 3,
     });
+    // 장 넘기기
+    const go = (d: number) => {
+      const to = ch.id + d;
+      if (to < 1 || to > LAST_CHAPTER) return;
+      if (!chapterOpen(to, state.save.progress.cleared)) return this.say(`${to - 1}장 필드보스를 쓰러뜨리면 열립니다`);
+      this.scene.restart({ chapter: to });
+    };
+    if (ch.id > 1) makeButton(this, W - 330, top + 34, 70, 60, '◀', () => go(-1), { fontSize: 28 });
+    if (ch.id < LAST_CHAPTER)
+      makeButton(this, W - 245, top + 34, 70, 60, '▶', () => go(1), {
+        fontSize: 28,
+        stroke: chapterOpen(ch.id + 1, state.save.progress.cleared) ? 0xe8c46a : 0x2c2140,
+      });
     makeButton(this, W - 80, top + 34, 130, 60, '저장', () => openSaveDialog(() => this.scene.restart()), { fontSize: 24 });
 
     this.drawPath(top + 180, H - 270);
@@ -135,6 +151,23 @@ export class MapScene extends Phaser.Scene {
       this.add.text(sx, sy + 44, '비밀상점', { fontFamily: FONT, fontSize: '22px', color: '#c8a0ff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
       const hit = this.add.zone(sx, sy, 120, 110).setInteractive({ useHandCursor: true });
       hit.on('pointerup', () => this.scene.start('Camp', { mode: 'secret', chapter: this.chapter.id }));
+    }
+
+    // 보물 상자 (미믹): after 스테이지를 깨면 나타나고, 한 번 열면 사라짐
+    const chest = this.chapter.chest;
+    if (chest && this.isCleared(chest.after) && !state.save.progress.cleared.includes(`${this.chapter.id}-chest`)) {
+      const p = pos[chest.after - 1];
+      const bx = campX > W / 2 ? 90 : W - 90;
+      const by = p.y;
+      const box = this.add.graphics({ x: bx, y: by });
+      box.fillStyle(0x3a2414, 1).fillRect(-30, -10, 60, 40);
+      box.fillStyle(0x4a2e18, 1).fillRect(-32, -28, 64, 20);
+      box.lineStyle(3, 0xc8a050, 1).strokeRect(-30, -10, 60, 40).strokeRect(-32, -28, 64, 20);
+      box.fillStyle(0xc8a050, 1).fillRect(-5, -12, 10, 12);
+      this.tweens.add({ targets: box, angle: 4, duration: 180, yoyo: true, repeat: -1, repeatDelay: 1400 });
+      this.add.text(bx, by + 38, '보물 상자?', { fontFamily: FONT, fontSize: '22px', color: '#e8c46a', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
+      const hit = this.add.zone(bx, by, 120, 100).setInteractive({ useHandCursor: true });
+      hit.on('pointerup', () => this.scene.start('Battle', { chapter: this.chapter.id, stage: chest.after, chest: true }));
     }
 
     // 스테이지 칸
@@ -236,6 +269,18 @@ export class MapScene extends Phaser.Scene {
     ];
     if (st.boss === 'mid') notes.push('보상: 레어·유니크 확정 + 강화 주문서');
     if (st.boss === 'field') notes.push(`보상: ${ch.name} 세트 아이템 확정 + 가끔 파괴 방지 주문서`);
+    for (const k of new Set(st.waves)) {
+      const tr = MONSTERS[k].traits;
+      if (!tr) continue;
+      const n = MONSTERS[k].name;
+      if (tr.curseBlocks) notes.push(`${n}: 저주 블록 (터뜨릴 때까지 매 턴 피해)`);
+      if (tr.chainBlocks) notes.push(`${n}: 사슬 블록 (움직일 수 없음)`);
+      if (tr.poison) notes.push(`${n}: 매 턴 독 피해`);
+      if (tr.timeReduce) notes.push(`${n}: 제한 시간 -${tr.timeReduce}초`);
+      if (tr.chargeEvery) notes.push(`${n}: ${tr.chargeEvery}턴마다 필살기`);
+      if (tr.copyStats) notes.push(`${n}: 내 능력치를 따라 함`);
+      if (tr.shuffleEvery) notes.push(`${n}: 가끔 보드를 뒤섞음`);
+    }
     if (this.isCleared(st.no)) notes.push('클리어함 — 다시 도전해서 파밍할 수 있습니다');
     t(px + 30, y, notes.map((n) => `• ${n}`).join('\n'), 24, '#c8b8e0');
 

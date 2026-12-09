@@ -179,8 +179,19 @@ export const SYNTHS: Record<string, Synth> = {
   },
 };
 
-/** 다크풍 임시 배경음: 낮은 드론 + 느린 필터 흔들림. 정지 함수를 돌려줌 */
-export function startDrone(ctx: AudioContext, out: AudioNode): () => void {
+/** 장마다 다른 배경음 설정: 바닥음(Hz), 위에 얹는 음 비율, 필터 밝기, 흔들림 속도 */
+const DRONES: Record<string, { root: number; ratios: number[]; cutoff: number; lfo: number; pulse?: number }> = {
+  ch1: { root: 55, ratios: [1.5, 1.19], cutoff: 280, lfo: 0.07 }, // 묘지: 단3도
+  ch2: { root: 49, ratios: [1.5, 1.2, 0.5], cutoff: 220, lfo: 0.05 }, // 늪: 더 낮고 탁함
+  ch3: { root: 61.7, ratios: [1.5, 2, 2.38], cutoff: 420, lfo: 0.04 }, // 성당: 오르간처럼 5도·옥타브
+  ch4: { root: 46.2, ratios: [1.06, 1.5], cutoff: 260, lfo: 0.09, pulse: 0.5 }, // 감옥: 반음 불협 + 느린 북
+  ch5: { root: 41.2, ratios: [1.414, 1.06, 2.83], cutoff: 340, lfo: 0.03 }, // 심연: 삼전음
+  boss: { root: 43.6, ratios: [1.414, 1.5, 0.5], cutoff: 520, lfo: 0.18, pulse: 1.4 }, // 보스: 빠른 북 + 거친 소리
+};
+
+/** 다크풍 임시 배경음: 낮은 드론 + 느린 필터 흔들림 (+ 북). 정지 함수를 돌려줌 */
+export function startDrone(ctx: AudioContext, out: AudioNode, variant = 'ch1'): () => void {
+  const d = DRONES[variant] ?? DRONES.ch1;
   const master = ctx.createGain();
   master.gain.setValueAtTime(0.0001, ctx.currentTime);
   master.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 3);
@@ -188,23 +199,23 @@ export function startDrone(ctx: AudioContext, out: AudioNode): () => void {
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 280;
+  filter.frequency.value = d.cutoff;
   filter.Q.value = 4;
   filter.connect(master);
 
   const lfo = ctx.createOscillator();
-  lfo.frequency.value = 0.07;
+  lfo.frequency.value = d.lfo;
   const lfoGain = ctx.createGain();
-  lfoGain.gain.value = 140;
+  lfoGain.gain.value = d.cutoff * 0.5;
   lfo.connect(lfoGain).connect(filter.frequency);
 
   const nodes: OscillatorNode[] = [lfo];
-  for (const [f, type, gain] of [
-    [55, 'sawtooth', 0.12],
-    [55.4, 'sawtooth', 0.12],
-    [82.4, 'sine', 0.18],
-    [65.4, 'triangle', 0.08],
-  ] as const) {
+  const voices: [number, OscillatorType, number][] = [
+    [d.root, 'sawtooth', 0.12],
+    [d.root * 1.007, 'sawtooth', 0.12],
+    ...d.ratios.map((r, i): [number, OscillatorType, number] => [d.root * r, i === 0 ? 'sine' : 'triangle', i === 0 ? 0.16 : 0.07]),
+  ];
+  for (const [f, type, gain] of voices) {
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.value = f;
@@ -212,6 +223,21 @@ export function startDrone(ctx: AudioContext, out: AudioNode): () => void {
     g.gain.value = gain;
     o.connect(g).connect(filter);
     nodes.push(o);
+  }
+  // 북: 낮은 사인파의 음량을 주기적으로 튕긴다
+  if (d.pulse) {
+    const drum = ctx.createOscillator();
+    drum.frequency.value = d.root;
+    const dg = ctx.createGain();
+    dg.gain.value = 0;
+    const beat = ctx.createOscillator();
+    beat.type = 'square';
+    beat.frequency.value = d.pulse;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.12;
+    beat.connect(bg).connect(dg.gain);
+    drum.connect(dg).connect(master);
+    nodes.push(drum, beat);
   }
   nodes.forEach((n) => n.start());
 

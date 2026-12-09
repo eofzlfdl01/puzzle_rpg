@@ -1,0 +1,139 @@
+{
+  "_설명": "챕터 데이터 (1장 ch1.json 설명 참고). chest: after 스테이지를 깨면 지도에 보물 상자(미믹 전투)가 나타남",
+  "id": 5,
+  "name": "심연의 탑",
+  "background": "bg_ch5",
+  "eliteChance": 0.12,
+  "campAfter": 5,
+  "stages": [
+    {
+      "no": 1,
+      "name": "탑의 입구",
+      "waves": [
+        "twin_wraith",
+        "shadow_knight"
+      ],
+      "ilvl": 21,
+      "scale": 2.4,
+      "atkScale": 6.2,
+      "timeLimit": true
+    },
+    {
+      "no": 2,
+      "name": "뒤틀린 계단",
+      "waves": [
+        "void_eye",
+        "twin_wraith"
+      ],
+      "ilvl": 21,
+      "scale": 2.48,
+      "atkScale": 6.35,
+      "timeLimit": true
+    },
+    {
+      "no": 3,
+      "name": "공허의 회랑",
+      "waves": [
+        "shadow_knight",
+        "twin_wraith",
+        "void_eye"
+      ],
+      "ilvl": 22,
+      "scale": 2.56,
+      "atkScale": 6.5,
+      "timeLimit": true
+    },
+    {
+      "no": 4,
+      "name": "그림자 서고",
+      "waves": [
+        "twin_wraith",
+        "twin_wraith",
+        "shadow_knight"
+      ],
+      "ilvl": 22,
+      "scale": 2.64,
+      "atkScale": 6.65,
+      "timeLimit": true
+    },
+    {
+      "no": 5,
+      "name": "거울의 방",
+      "waves": [
+        "void_eye",
+        "shadow_clone"
+      ],
+      "ilvl": 23,
+      "scale": 2.72,
+      "atkScale": 6.8,
+      "timeLimit": true,
+      "boss": "mid"
+    },
+    {
+      "no": 6,
+      "name": "무너지는 다리",
+      "waves": [
+        "shadow_knight",
+        "void_eye",
+        "twin_wraith"
+      ],
+      "ilvl": 23,
+      "scale": 2.8,
+      "atkScale": 6.95,
+      "timeLimit": true
+    },
+    {
+      "no": 7,
+      "name": "별 없는 하늘",
+      "waves": [
+        "void_eye",
+        "shadow_knight",
+        "shadow_knight"
+      ],
+      "ilvl": 24,
+      "scale": 2.88,
+      "atkScale": 7.1,
+      "timeLimit": true
+    },
+    {
+      "no": 8,
+      "name": "심연의 눈",
+      "waves": [
+        "twin_wraith",
+        "void_eye",
+        "void_eye"
+      ],
+      "ilvl": 24,
+      "scale": 2.96,
+      "atkScale": 7.25,
+      "timeLimit": true
+    },
+    {
+      "no": 9,
+      "name": "왕좌 앞",
+      "waves": [
+        "shadow_knight",
+        "twin_wraith",
+        "shadow_knight"
+      ],
+      "ilvl": 25,
+      "scale": 3.04,
+      "atkScale": 7.4,
+      "timeLimit": true
+    },
+    {
+      "no": 10,
+      "name": "이름 없는 왕좌",
+      "waves": [
+        "void_eye",
+        "shadow_knight",
+        "nameless_king"
+      ],
+      "ilvl": 25,
+      "scale": 3.12,
+      "atkScale": 7.55,
+      "timeLimit": true,
+      "boss": "field"
+    }
+  ]
+}

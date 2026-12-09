@@ -81,6 +81,20 @@ export interface Traits {
   /** 체력이 이 비율 아래로 내려가면 summonMonster를 한 번 소환 */
   summonAtHpPct?: number;
   summonMonster?: string;
+  /** 독: 살아 있는 동안 상대 턴이 시작될 때마다 상대 최대 체력의 이 비율만큼 피해 */
+  poison?: number;
+  /** 상대의 퍼즐 제한 시간을 이 초만큼 줄임 */
+  timeReduce?: number;
+  /** 자기 턴이 끝날 때 저주·사슬 블록을 이 개수만큼 만듦 (disruptChance 확률로) */
+  curseBlocks?: number;
+  chainBlocks?: number;
+  disruptChance?: number;
+  /** n번째 턴마다 힘을 모아 필살기 (게이지를 가득 채움) */
+  chargeEvery?: number;
+  /** n번째 턴마다 보드를 뒤섞음 */
+  shuffleEvery?: number;
+  /** 등장할 때 상대 능력치를 이 비율로 복사 */
+  copyStats?: number;
 }
 
 /** elite: 정예(붉은 눈) / boss-mid, boss-field: 보스 / summon: 소환수 (드랍 없음, 연전 교체 안 함) */

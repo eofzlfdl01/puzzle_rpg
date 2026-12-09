@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import type { BlockType } from '../../core/types';
 import type { Layout } from '../../view/layout';
 import { BLOCK_COLORS, COLORS, darken, lerpColor, lighten } from '../../view/theme';
+import { generateBackground2 } from './backgrounds2';
 import { generateEquipment } from './equipment';
+import { generateMonster2 } from './monsters2';
 
 /**
  * 매니페스트의 fallback 이름 → 코드로 그린 임시 텍스처.
@@ -519,6 +521,8 @@ function drawFx(scene: Phaser.Scene, key: string, kind: string, L: Layout) {
 export function generateProcedural(scene: Phaser.Scene, key: string, fallback: string, layout: Layout): void {
   const [group, name] = fallback.split(':');
   if (generateEquipment(scene, key, group, name)) return;
+  if (generateMonster2(scene, key, group, name)) return;
+  if (group === 'bg' && generateBackground2(scene, key, name, layout)) return;
   switch (group) {
     case 'block':
       return drawBlock(scene, key, name as BlockType, layout.cell - 6);

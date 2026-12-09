@@ -39,6 +39,15 @@ describe('합체 줄 규칙', () => {
     expect(pushToChain(q, 'sword', 4)).toBe(2);
     expect(q).toEqual([e('sword', 3)]);
   });
+  it('5개 매치는 바로 2단계로 쌓이고, 앞의 2단계와 만나면 3단계로 합쳐짐', () => {
+    const q: ChainEntry[] = [];
+    pushToChain(q, 'sword', 4, 2);
+    expect(q).toEqual([e('sword', 2)]);
+    pushToChain(q, 'sword', 4, 1);
+    pushToChain(q, 'sword', 4, 1);
+    expect(q).toEqual([e('sword', 3)]);
+  });
+
   it('다섯 종류 모두 같은 규칙', () => {
     expect(run('물물해해해해')).toEqual([e('potion', 2), e('skull', 3)]);
   });

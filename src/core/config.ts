@@ -45,12 +45,15 @@ export interface BalanceConfig {
   board: { rows: number; cols: number; refillAvoidMatch: number };
   /** 터지는 모양 목록 (line3~5, square, L4, T4, L5, T5). 한 매치는 최대 5개 */
   match: MatchRule;
-  chain: { multipliers: number[] };
+  /** bigMatchSize개 이상 한 번에 맞추면 bigMatchTier 단계로 바로 쌓임 */
+  chain: { multipliers: number[]; bigMatchSize: number; bigMatchTier: number };
   damage: DamageConfig & { magicDefenseIgnore: number };
   gauge: { max: number };
   /** shapes 중 하나를 맞추거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
   extraTurn: { shapes: string[]; minMatchesPerTurn: number; maxPerTurn: number };
   timer: { baseSeconds: number; heartbeatSeconds: number };
+  /** 저주 블록 하나당 내 턴마다 최대 체력의 몇 % 피해, 제한 시간이 줄어도 최소 몇 초 */
+  special: { curseDamagePct: number; minTimeSeconds: number };
   items: { statGrowth: number; affixCount: Record<'normal' | 'rare' | 'unique' | 'set', [number, number]>; bagSize: number };
   stage: { fullHealOnStageStart: boolean; deathGoldLossRate: number; keepItemsOnDeath: boolean };
   ai: { extraTurnValue: number; killBonus: number };

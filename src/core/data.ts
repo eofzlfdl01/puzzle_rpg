@@ -1,4 +1,8 @@
 import ch1Json from '../data/chapters/ch1.json';
+import ch2Json from '../data/chapters/ch2.json';
+import ch3Json from '../data/chapters/ch3.json';
+import ch4Json from '../data/chapters/ch4.json';
+import ch5Json from '../data/chapters/ch5.json';
 import heroJson from '../data/hero.json';
 import monstersJson from '../data/monsters.json';
 import {
@@ -46,8 +50,10 @@ export interface StageDef {
   name: string;
   waves: string[];
   ilvl: number;
-  /** 몬스터 능력치 배율 */
+  /** 몬스터 체력 배율 (atkScale이 없으면 공격력·마법력에도 같은 배율) */
   scale: number;
+  /** 몬스터 공격력·마법력 배율 */
+  atkScale?: number;
   timeLimit: boolean;
   boss?: BossRank;
 }
@@ -58,12 +64,24 @@ export interface ChapterDef {
   background: string;
   eliteChance: number;
   campAfter: number;
+  /** 보물 상자(미믹): after 스테이지를 깨면 지도에 나타남 */
+  chest?: { monster: string; after: number };
   stages: StageDef[];
 }
 
 export const HERO = heroJson as unknown as { name: string; ultimate: string; stats: BaseStats };
 export const MONSTERS = withoutNotes<MonsterDef>(monstersJson);
-export const CHAPTERS: Record<number, ChapterDef> = { 1: ch1Json as unknown as ChapterDef };
+export const CHAPTERS: Record<number, ChapterDef> = Object.fromEntries(
+  [ch1Json, ch2Json, ch3Json, ch4Json, ch5Json].map((c) => [c.id, c as unknown as ChapterDef]),
+);
+export const LAST_CHAPTER = 5;
+
+/** 이 챕터가 열려 있는가 (앞 챕터의 마지막 스테이지를 깨면 열림) */
+export function chapterOpen(chapter: number, cleared: string[]): boolean {
+  if (chapter <= 1) return true;
+  const prev = CHAPTERS[chapter - 1];
+  return !!prev && cleared.includes(stageKey(prev.id, prev.stages.length));
+}
 
 export const stageKey = (chapter: number, stage: number) => `${chapter}-${stage}`;
 
@@ -84,6 +102,8 @@ export function makeHero(build?: HeroBuild): Participant {
 export interface MonsterOpts {
   /** 스테이지 능력치 배율 (체력·공격력·마법력) */
   scale?: number;
+  /** 공격력·마법력만 따로 키울 때 */
+  atkScale?: number;
   /** 정예: 더 강하고 드랍이 좋음 */
   elite?: boolean;
   id?: string;
@@ -96,13 +116,15 @@ export function makeMonster(key: string, index: number, opts: MonsterOpts = {}):
   const m = MONSTERS[key];
   if (!m) throw new Error(`몬스터 없음: ${key}`);
   const scale = opts.scale ?? 1;
+  const atkScale = opts.atkScale ?? scale;
   const elite = !!opts.elite && !m.boss;
   const stats: BaseStats = {
     ...m.stats,
     maxHp: Math.round(m.stats.maxHp * scale * (elite ? ELITE.hp : 1)),
-    atk: Math.round(m.stats.atk * scale * (elite ? ELITE.atk : 1)),
-    mag: Math.round(m.stats.mag * scale * (elite ? ELITE.atk : 1)),
-    def: Math.round(m.stats.def * (elite ? ELITE.def : 1)),
+    atk: Math.round(m.stats.atk * atkScale * (elite ? ELITE.atk : 1)),
+    mag: Math.round(m.stats.mag * atkScale * (elite ? ELITE.atk : 1)),
+    // 방어는 챕터가 올라가도 절반 정도만 오른다 (탱커가 너무 단단해지지 않게)
+    def: Math.round(m.stats.def * (1 + (scale - 1) * 0.5) * (elite ? ELITE.def : 1)),
     blockBonus: m.blockBonus as Record<BlockType, number> | undefined,
   };
   const tags: Tag[] = [];

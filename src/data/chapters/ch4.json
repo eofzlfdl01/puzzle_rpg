@@ -1,0 +1,143 @@
+{
+  "_설명": "챕터 데이터 (1장 ch1.json 설명 참고). chest: after 스테이지를 깨면 지도에 보물 상자(미믹 전투)가 나타남",
+  "id": 4,
+  "name": "지하 감옥",
+  "background": "bg_ch4",
+  "eliteChance": 0.12,
+  "campAfter": 5,
+  "chest": {
+    "monster": "mimic",
+    "after": 3
+  },
+  "stages": [
+    {
+      "no": 1,
+      "name": "감옥 입구",
+      "waves": [
+        "torturer",
+        "jail_guard"
+      ],
+      "ilvl": 16,
+      "scale": 2,
+      "atkScale": 4.8,
+      "timeLimit": true
+    },
+    {
+      "no": 2,
+      "name": "고문실",
+      "waves": [
+        "chain_wraith",
+        "torturer"
+      ],
+      "ilvl": 16,
+      "scale": 2.06,
+      "atkScale": 4.92,
+      "timeLimit": true
+    },
+    {
+      "no": 3,
+      "name": "사슬 복도",
+      "waves": [
+        "jail_guard",
+        "torturer",
+        "chain_wraith"
+      ],
+      "ilvl": 17,
+      "scale": 2.12,
+      "atkScale": 5.04,
+      "timeLimit": true
+    },
+    {
+      "no": 4,
+      "name": "독방",
+      "waves": [
+        "torturer",
+        "torturer",
+        "jail_guard"
+      ],
+      "ilvl": 17,
+      "scale": 2.18,
+      "atkScale": 5.16,
+      "timeLimit": true
+    },
+    {
+      "no": 5,
+      "name": "처형장",
+      "waves": [
+        "chain_wraith",
+        "executioner"
+      ],
+      "ilvl": 18,
+      "scale": 2.24,
+      "atkScale": 5.28,
+      "timeLimit": true,
+      "boss": "mid"
+    },
+    {
+      "no": 6,
+      "name": "물고문실",
+      "waves": [
+        "jail_guard",
+        "chain_wraith",
+        "torturer"
+      ],
+      "ilvl": 18,
+      "scale": 2.3,
+      "atkScale": 5.4,
+      "timeLimit": true
+    },
+    {
+      "no": 7,
+      "name": "망령의 감방",
+      "waves": [
+        "chain_wraith",
+        "jail_guard",
+        "jail_guard"
+      ],
+      "ilvl": 19,
+      "scale": 2.36,
+      "atkScale": 5.52,
+      "timeLimit": true
+    },
+    {
+      "no": 8,
+      "name": "경비 초소",
+      "waves": [
+        "torturer",
+        "chain_wraith",
+        "chain_wraith"
+      ],
+      "ilvl": 19,
+      "scale": 2.42,
+      "atkScale": 5.64,
+      "timeLimit": true
+    },
+    {
+      "no": 9,
+      "name": "깊은 감옥",
+      "waves": [
+        "jail_guard",
+        "torturer",
+        "jail_guard"
+      ],
+      "ilvl": 20,
+      "scale": 2.48,
+      "atkScale": 5.76,
+      "timeLimit": true
+    },
+    {
+      "no": 10,
+      "name": "간수장의 방",
+      "waves": [
+        "chain_wraith",
+        "jail_guard",
+        "jailer"
+      ],
+      "ilvl": 20,
+      "scale": 2.54,
+      "atkScale": 5.88,
+      "timeLimit": true,
+      "boss": "field"
+    }
+  ]
+}

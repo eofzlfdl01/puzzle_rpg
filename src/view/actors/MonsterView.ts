@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MONSTER_EYES } from '../../assets/procedural/monsters2';
 import { tween } from '../util';
 import type { ActorView } from './ActorView';
 
@@ -37,7 +38,7 @@ export class MonsterView implements ActorView {
     const scale = look.scale ?? 1.25;
     this.homeX = x;
     this.body = scene.add.image(0, 0, `monster_${visual}`).setOrigin(0.5, 1);
-    const eye = EYES[visual] ?? { x: -40, y: this.body.height * 0.6 * -1 };
+    const eye = EYES[visual] ?? MONSTER_EYES[visual] ?? { x: -40, y: this.body.height * 0.6 * -1 };
     this.eyes = scene.add.image(eye.x, eye.y, `monster_${visual}_eyes`).setBlendMode(Phaser.BlendModes.ADD);
     const parts: Phaser.GameObjects.GameObject[] = [this.body, this.eyes];
     if (look.elite) {

@@ -8,7 +8,9 @@
     "shapes": ["line3", "line4", "line5", "square", "L4", "T4", "L5", "T5", "P5"]
   },
   "chain": {
-    "multipliers": [1.0, 2.5, 6.0, 15.0]
+    "multipliers": [1.0, 2.5, 6.0, 15.0],
+    "bigMatchSize": 5,
+    "bigMatchTier": 2
   },
   "damage": {
     "defenseConstant": 100,
@@ -22,6 +24,10 @@
     "shapes": ["line5", "L5", "T5", "P5"],
     "minMatchesPerTurn": 6,
     "maxPerTurn": 1
+  },
+  "special": {
+    "curseDamagePct": 0.03,
+    "minTimeSeconds": 6
   },
   "timer": {
     "baseSeconds": 15,

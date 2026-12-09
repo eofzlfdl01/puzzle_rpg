@@ -5,7 +5,7 @@ import type { ChainEntry } from '../../core/chain';
 import { Battle } from '../../core/combat/Battle';
 import type { BattleEvent, EffectResult } from '../../core/combat/events';
 import type { Participant } from '../../core/combat/participant';
-import { CHAPTERS, MONSTERS, makeHero, makeMonster, stageKey, type EncounterDef } from '../../core/data';
+import { CHAPTERS, LAST_CHAPTER, MONSTERS, makeHero, makeMonster, stageKey, type EncounterDef } from '../../core/data';
 import type { DropRank } from '../../core/items/loot';
 import { AiSource, LocalSource, type ActionSource, type TurnAction } from '../../input/MoveSource';
 import type { ActorView } from '../actors/ActorView';
@@ -56,6 +56,8 @@ export class BattleScene extends Phaser.Scene {
   private goldEarned = 0;
   private chapterNo = 1;
   private stageNo = 1;
+  /** 보물 상자(미믹) 전투 */
+  private chest = false;
   /** 소환수 머리 위의 작은 체력바 */
   private readonly miniBars = new Map<string, { bar: Phaser.GameObjects.Rectangle; box: Phaser.GameObjects.Container; maxHp: number }>();
 
@@ -63,9 +65,10 @@ export class BattleScene extends Phaser.Scene {
     super('Battle');
   }
 
-  init(data: { chapter?: number; stage?: number }): void {
+  init(data: { chapter?: number; stage?: number; chest?: boolean }): void {
     this.chapterNo = data.chapter ?? 1;
     this.stageNo = data.stage ?? 1;
+    this.chest = !!data.chest && !!CHAPTERS[this.chapterNo].chest;
   }
 
   create(): void {
@@ -77,7 +80,9 @@ export class BattleScene extends Phaser.Scene {
     this.comboText = null;
     this.cameras.main.fadeIn(400, 0, 0, 0);
     const chapter = CHAPTERS[this.chapterNo];
-    const stage = chapter.stages[this.stageNo - 1];
+    const base = chapter.stages[(this.chest ? chapter.chest!.after : this.stageNo) - 1];
+    // 보물 상자: 그 자리 스테이지 기준으로 미믹 한 마리, 드랍은 더 좋게
+    const stage = this.chest ? { ...base, name: '보물 상자', waves: [chapter.chest!.monster], ilvl: base.ilvl + 2, boss: undefined } : base;
     this.add.image(0, 0, chapter.background).setOrigin(0, 0);
 
     this.encounter = {
@@ -103,7 +108,7 @@ export class BattleScene extends Phaser.Scene {
       reserves: monsters.slice(1),
       summon: (key, id) => {
         this.monsterKeys.set(id, key);
-        return makeMonster(key, 0, { id, scale: stage.scale });
+        return makeMonster(key, 0, { id, scale: stage.scale, atkScale: stage.atkScale });
       },
     });
 
@@ -138,7 +143,7 @@ export class BattleScene extends Phaser.Scene {
     this.localSource = new LocalSource(() => this.waitLocalAction());
     this.aiSource = new AiSource((m) => this.boardView.showPick(m, balance.timing.aiPickMs));
 
-    audio.playLoop('bgm_battle');
+    audio.playLoop(stage.boss ? 'bgm_boss' : `bgm_ch${this.chapterNo}`);
     this.alive = true;
     this.events.once('shutdown', () => {
       this.alive = false;
@@ -156,6 +161,7 @@ export class BattleScene extends Phaser.Scene {
 
   private rankOf(p: Participant): DropRank {
     if (p.tags.includes('boss-field')) return 'field';
+    if (this.chest) return 'mid';
     if (p.tags.includes('boss-mid')) return 'mid';
     return p.tags.includes('elite') ? 'elite' : 'normal';
   }
@@ -318,7 +324,10 @@ export class BattleScene extends Phaser.Scene {
         const p = this.battle.get(e.actor);
         if (p.controller === 'local') {
           // 투구 옵션 "촛불 심지"만큼 제한 시간이 늘어난다
-          this.candle.reset((this.battle.cfg.balance.timer.baseSeconds + p.mods.extraTime) * 1000);
+          // 종지기·간수장 같은 보스가 있으면 줄어든다
+          const special = this.battle.cfg.balance.special;
+          const secs = Math.max(special.minTimeSeconds, this.battle.cfg.balance.timer.baseSeconds + p.mods.extraTime - this.battle.timeReduction());
+          this.candle.reset(secs * 1000);
           this.refreshIntent();
         } else {
           this.hud.setIntent(null);
@@ -411,6 +420,44 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'summon':
         await this.playSummon(e);
+        break;
+      case 'dot': {
+        const view = this.actors.get(e.target);
+        if (view) {
+          const color = e.source === 'poison' ? 0x7aff5a : 0xb04aff;
+          view.hurt();
+          this.fx.burst(view.homeX, view.centerY, color, 12, 'spark', { speed: [40, 160], gravity: -120, life: 600 });
+          this.fx.floatText(view.homeX, view.topY + 50, `${e.source === 'poison' ? '독' : '저주'} -${e.amount}`, color, 34);
+        }
+        audio.play('sfx_hit');
+        this.hud.setHp(e.target, e.hp);
+        this.hud.setShield(e.target, e.shield);
+        this.updateMiniBar(e.target, e.hp);
+        await wait(this, 420);
+        break;
+      }
+      case 'blockMod': {
+        const curse = e.changes.some((ch) => ch.mod === 'curse');
+        const chain = e.changes.some((ch) => ch.mod === 'chain');
+        audio.play('sfx_magic');
+        await this.boardView.applyMods(e.changes);
+        if (curse) this.fx.floatText(this.L.W / 2, this.L.boardY - 10, '저주 블록! (터뜨릴 때까지 매 턴 피해)', 0xd0a0ff, 24);
+        if (chain) this.fx.floatText(this.L.W / 2, this.L.boardY + 24, '사슬 블록! (움직일 수 없음)', 0xc8c8e0, 24);
+        await wait(this, 300);
+        break;
+      }
+      case 'charge': {
+        const view = this.actors.get(e.actor);
+        this.hud.setGauge(e.actor, this.battle.get(e.actor).gauge);
+        this.fx.vignette(0x8a0a0a, 900);
+        if (view instanceof MonsterView) await view.charge();
+        await this.banner(`${this.battle.get(e.actor).name}이(가) 힘을 모은다!`, 0xff6a5a, 36);
+        break;
+      }
+      case 'scramble':
+        this.fx.shake(0.008, 300);
+        await this.banner('보드가 뒤틀린다!', 0xd0a0ff, 36);
+        await this.boardView.reshuffle(e.cells);
         break;
       case 'timeout':
         audio.play('sfx_timeout');
@@ -749,13 +796,16 @@ export class BattleScene extends Phaser.Scene {
     if (win) {
       lines.push(`골드 +${this.goldEarned}`);
       // 진행도: 처음 깬 스테이지면 다음 스테이지가 열림
-      const key = stageKey(this.chapterNo, this.stageNo);
+      const key = this.chest ? `${this.chapterNo}-chest` : stageKey(this.chapterNo, this.stageNo);
       const first = !state.save.progress.cleared.includes(key);
-      if (first) {
+      if (first && this.chest) {
+        state.save.progress.cleared.push(key);
+        lines.push('보물 상자를 열었습니다');
+      } else if (first) {
         state.save.progress.cleared.push(key);
         const ch = CHAPTERS[this.chapterNo];
         if (this.stageNo === ch.campAfter) lines.push('야영지가 지도에 나타났습니다');
-        if (this.stageNo === ch.stages.length) lines.push(`${ch.id}장 완료!  (다음 장은 6단계에서)`);
+        if (this.stageNo === ch.stages.length) lines.push(`${ch.id}장 완료!  ${ch.id < LAST_CHAPTER ? `${ch.id + 1}장이 열렸습니다` : '모든 장을 정복했습니다'}`);
         else lines.push(`${ch.id}-${this.stageNo + 1} 스테이지가 열렸습니다`);
       }
       // 낮은 확률로 비밀상점 (떠나면 사라짐)
@@ -782,7 +832,7 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(101);
 
     makeButton(this, L.W / 2, L.H * 0.62, 360, 90, '지도로', () => this.scene.start('Map', { chapter: this.chapterNo }), { depth: 102, fontSize: 30 });
-    makeButton(this, L.W / 2, L.H * 0.62 + 110, 360, 90, '다시 도전', () => this.scene.restart({ chapter: this.chapterNo, stage: this.stageNo }), {
+    makeButton(this, L.W / 2, L.H * 0.62 + 110, 360, 90, '다시 도전', () => this.scene.restart({ chapter: this.chapterNo, stage: this.stageNo, chest: this.chest }), {
       depth: 102,
       fontSize: 30,
     });
