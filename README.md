@@ -43,8 +43,8 @@ $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts --silent=false
 - `hero.json` — 주인공 기본 능력치와 필살기
 - `monsters.json` — 몬스터 능력치, 필살기, AI 실수 확률
 - `ultimates.json` — 필살기 효과 (목걸이 6종 포함)
-- `encounters.json` — 연전 구성과 드랍 아이템 레벨 (4단계에서 챕터·스테이지로 대체)
-- `loot.json` — 드랍 확률, 등급 비중, 골드
+- `chapters/ch1.json` — 1챕터 10스테이지 (몬스터 연전, 능력치 배율, 아이템 레벨, 제한 시간, 보스, 정예 확률)
+- `loot.json` — 드랍 확률, 등급 비중, 골드, 정예·보스 보상 (주문서)
 - `items/bases.json` — 아이템 기본형 (부위, 무기 종류, 기본 능력치)
 - `items/affixes.json` — 랜덤 옵션 40종 (범위, 붙는 부위, 나올 확률)
 - `items/uniques.json`, `items/sets.json` — 유니크 고유 효과, 세트 효과

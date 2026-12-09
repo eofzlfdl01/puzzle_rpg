@@ -1,11 +1,31 @@
 {
-  "_설명": "드랍. dropChance: 몬스터 하나 쓰러뜨릴 때 아이템이 나올 확률. grades: 등급 비중. gold: 골드 범위. monsters에서 몬스터별로 덮어쓸 수 있음. set 비중은 4단계에서 필드보스 전용으로 바뀜 (지금은 시험용)",
+  "_설명": "드랍. dropChance: 몬스터 하나 쓰러뜨릴 때 아이템이 나올 확률. grades: 등급 비중. gold: 골드 범위. monsters: 몬스터별 덮어쓰기. elite: 정예 몬스터 보정(확률 더하기, 등급 비중 곱하기). bosses: 보스 전용 드랍표 (materials: 주문서 [최소, 최대] 또는 {chance, count}). field 보스는 setGuaranteed면 챕터 세트 아이템 확정",
   "default": {
-    "dropChance": 0.5,
-    "grades": { "normal": 62, "rare": 30, "unique": 6, "set": 2 },
+    "dropChance": 0.45,
+    "grades": { "normal": 64, "rare": 30, "unique": 6, "set": 0 },
     "gold": [6, 14]
   },
   "monsters": {
     "corpse_crow": { "dropChance": 0.35, "gold": [4, 9] }
+  },
+  "elite": {
+    "dropChanceBonus": 0.35,
+    "gradeMult": { "normal": 0.6, "rare": 1.5, "unique": 2.5, "set": 1 },
+    "goldMult": 2
+  },
+  "bosses": {
+    "mid": {
+      "dropChance": 1,
+      "grades": { "normal": 10, "rare": 62, "unique": 28, "set": 0 },
+      "gold": [40, 60],
+      "materials": { "enhance": [1, 2] }
+    },
+    "field": {
+      "dropChance": 1,
+      "grades": { "normal": 0, "rare": 0, "unique": 0, "set": 1 },
+      "setGuaranteed": true,
+      "gold": [80, 120],
+      "materials": { "enhance": [1, 3], "protect": { "chance": 0.15, "count": 1 } }
+    }
   }
 }

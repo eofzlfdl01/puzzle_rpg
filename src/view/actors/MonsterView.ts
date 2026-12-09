@@ -7,7 +7,15 @@ const EYES: Record<string, { x: number; y: number }> = {
   ghoul: { x: -50, y: -126 },
   skeleton: { x: -12, y: -164 },
   crow: { x: -43, y: -112 },
+  digger: { x: -32, y: -150 },
+  keeper: { x: -6, y: -244 },
 };
+
+export interface MonsterLook {
+  scale?: number;
+  /** 정예: 붉은 눈 + 붉은 기운 */
+  elite?: boolean;
+}
 
 /** 실루엣 + 빛나는 눈 몬스터 (왼쪽을 봄) */
 export class MonsterView implements ActorView {
@@ -24,13 +32,27 @@ export class MonsterView implements ActorView {
     x: number,
     groundY: number,
     visual: string,
-    scale = 1.25,
+    look: MonsterLook = {},
   ) {
+    const scale = look.scale ?? 1.25;
     this.homeX = x;
     this.body = scene.add.image(0, 0, `monster_${visual}`).setOrigin(0.5, 1);
     const eye = EYES[visual] ?? { x: -40, y: this.body.height * 0.6 * -1 };
     this.eyes = scene.add.image(eye.x, eye.y, `monster_${visual}_eyes`).setBlendMode(Phaser.BlendModes.ADD);
-    this.rig = scene.add.container(0, 0, [this.body, this.eyes]);
+    const parts: Phaser.GameObjects.GameObject[] = [this.body, this.eyes];
+    if (look.elite) {
+      // 정예: 붉은 눈과 몸 뒤의 붉은 기운
+      this.eyes.setTint(0xff3030).setScale(1.3);
+      const aura = scene.add
+        .image(0, -this.body.height * 0.45, 'spark')
+        .setScale(this.body.width / 10)
+        .setTint(0xb01818)
+        .setAlpha(0.35)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      parts.unshift(aura);
+      scene.tweens.add({ targets: aura, alpha: 0.15, duration: 700, yoyo: true, repeat: -1 });
+    }
+    this.rig = scene.add.container(0, 0, parts);
     this.container = scene.add.container(x, groundY, [this.rig]).setScale(scale);
     this.topY = groundY - this.body.height * scale - 20;
     this.centerY = groundY - this.body.height * 0.5 * scale;

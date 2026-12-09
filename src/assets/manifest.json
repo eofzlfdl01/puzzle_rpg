@@ -63,7 +63,10 @@
     "monster_skeleton_eyes": { "file": "images/monster_skeleton_eyes.png", "fallback": "eyes:skeleton" },
     "monster_crow": { "file": "images/monster_crow.png", "fallback": "monster:crow" },
     "monster_crow_eyes": { "file": "images/monster_crow_eyes.png", "fallback": "eyes:crow" },
-
+    "monster_digger": { "file": "images/monster_digger.png", "fallback": "monster:digger" },
+    "monster_digger_eyes": { "file": "images/monster_digger_eyes.png", "fallback": "eyes:digger" },
+    "monster_keeper": { "file": "images/monster_keeper.png", "fallback": "monster:keeper" },
+    "monster_keeper_eyes": { "file": "images/monster_keeper_eyes.png", "fallback": "eyes:keeper" },
     "bg_ch1": { "file": "images/bg_ch1.png", "fallback": "bg:graveyard" },
     "fog": { "file": "images/fog.png", "fallback": "fx:fog" },
     "spark": { "file": "images/spark.png", "fallback": "fx:spark" },

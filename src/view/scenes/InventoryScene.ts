@@ -36,7 +36,7 @@ export class InventoryScene extends Phaser.Scene {
 
     // 머리
     const top = this.L.battleTop + 10;
-    makeButton(this, 90, top + 34, 150, 64, '← 돌아가기', () => this.scene.start('Prep'), { fontSize: 24 });
+    makeButton(this, 90, top + 34, 150, 64, '← 돌아가기', () => this.scene.start('Map'), { fontSize: 24 });
     this.add.text(W / 2, top + 34, '장비', { fontFamily: FONT_SERIF, fontSize: '40px', color: '#d9cdea' }).setOrigin(0.5);
     this.add.text(W - 30, top + 34, `골드 ${state.save.gold}`, { fontFamily: FONT, fontSize: '26px', color: '#e8c46a' }).setOrigin(1, 0.5);
 

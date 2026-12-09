@@ -36,6 +36,12 @@ class GameState {
     writeSave(this.storage, this.save);
   }
 
+  /** 불러온 세이브로 통째로 바꾸고 저장 */
+  replace(data: SaveData): void {
+    this.save = data;
+    this.persist();
+  }
+
   heroBuild(equipment = this.inv.equipment): HeroBuild {
     return buildHero(HERO.stats, HERO.ultimate, equipment, DEFAULT_CONFIG.balance.items);
   }

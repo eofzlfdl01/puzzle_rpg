@@ -5,7 +5,8 @@ import type { ChainEntry } from '../../core/chain';
 import { Battle } from '../../core/combat/Battle';
 import type { BattleEvent, EffectResult } from '../../core/combat/events';
 import type { Participant } from '../../core/combat/participant';
-import { ENCOUNTERS, makeHero, makeMonster, type EncounterDef } from '../../core/data';
+import { CHAPTERS, MONSTERS, makeHero, makeMonster, stageKey, type EncounterDef } from '../../core/data';
+import type { DropRank } from '../../core/items/loot';
 import { AiSource, LocalSource, type ActionSource, type TurnAction } from '../../input/MoveSource';
 import type { ActorView } from '../actors/ActorView';
 import { HeroView } from '../actors/HeroView';
@@ -51,26 +52,46 @@ export class BattleScene extends Phaser.Scene {
   /** 쓰러뜨린 몬스터의 드랍: 퍼즐 타이머가 돌지 않을 때 한꺼번에 보여준다 */
   private pendingDrops: { drop: Drop; result: GrantResult }[] = [];
   private goldEarned = 0;
+  private chapterNo = 1;
+  private stageNo = 1;
+  /** 소환수 머리 위의 작은 체력바 */
+  private readonly miniBars = new Map<string, { bar: Phaser.GameObjects.Rectangle; box: Phaser.GameObjects.Container; maxHp: number }>();
 
   constructor() {
     super('Battle');
+  }
+
+  init(data: { chapter?: number; stage?: number }): void {
+    this.chapterNo = data.chapter ?? 1;
+    this.stageNo = data.stage ?? 1;
   }
 
   create(): void {
     this.L = this.registry.get('layout') as Layout;
     const L = this.L;
     this.actors.clear();
+    this.miniBars.clear();
     this.wave = 1;
     this.comboText = null;
     this.cameras.main.fadeIn(400, 0, 0, 0);
-    this.add.image(0, 0, 'bg_ch1').setOrigin(0, 0);
+    const chapter = CHAPTERS[this.chapterNo];
+    const stage = chapter.stages[this.stageNo - 1];
+    this.add.image(0, 0, chapter.background).setOrigin(0, 0);
 
-    // TODO(4단계): 챕터 지도에서 고른 스테이지로 대체
-    this.encounter = ENCOUNTERS.ch1_test;
-    const monsters = this.encounter.waves.map((key, i) => makeMonster(key, i));
-    this.monsterKeys = new Map(monsters.map((m, i) => [m.id, this.encounter.waves[i]]));
+    this.encounter = {
+      name: `${chapter.id}-${stage.no} ${stage.name}`,
+      timeLimit: stage.timeLimit,
+      ilvl: stage.ilvl,
+      waves: stage.waves,
+    };
     const seed = state.nextSeed();
     this.lootRng = Rng.derive(seed, 'loot');
+    // 정예 여부도 시드로 정해서 같은 시드면 같은 구성
+    const eliteRng = Rng.derive(seed, 'elite');
+    const monsters = stage.waves.map((key, i) =>
+      makeMonster(key, i, { scale: stage.scale, elite: !MONSTERS[key].boss && eliteRng.chance(chapter.eliteChance) }),
+    );
+    this.monsterKeys = new Map(monsters.map((m, i) => [m.id, stage.waves[i]]));
     this.goldEarned = 0;
     this.pendingDrops = [];
     const build = state.heroBuild();
@@ -78,12 +99,16 @@ export class BattleScene extends Phaser.Scene {
       seed,
       participants: [makeHero(build), monsters[0]],
       reserves: monsters.slice(1),
+      summon: (key, id) => {
+        this.monsterKeys.set(id, key);
+        return makeMonster(key, 0, { id, scale: stage.scale });
+      },
     });
 
     this.fx = new Fx(this);
     this.heroView = new HeroView(this, L.heroX, L.groundY, build.look);
     this.actors.set('hero', this.heroView);
-    this.actors.set(monsters[0].id, new MonsterView(this, L.enemyX, L.groundY, monsters[0].visual));
+    this.actors.set(monsters[0].id, this.makeMonsterView(monsters[0]));
 
     for (const [i, y] of [L.groundY - 20, L.groundY - 70].entries()) {
       const fog = this.add
@@ -117,6 +142,18 @@ export class BattleScene extends Phaser.Scene {
       this.time.timeScale = 1;
     });
     void this.runLoop();
+  }
+
+  /** 보스는 크게, 정예는 붉은 눈 */
+  private makeMonsterView(p: Participant, x = this.L.enemyX, scale?: number): MonsterView {
+    const boss = p.tags.includes('boss-mid') || p.tags.includes('boss-field');
+    return new MonsterView(this, x, this.L.groundY, p.visual, { scale: scale ?? (boss ? 1.3 : 1.25), elite: p.tags.includes('elite') });
+  }
+
+  private rankOf(p: Participant): DropRank {
+    if (p.tags.includes('boss-field')) return 'field';
+    if (p.tags.includes('boss-mid')) return 'mid';
+    return p.tags.includes('elite') ? 'elite' : 'normal';
   }
 
   private sourceFor(p: Participant): ActionSource {
@@ -167,9 +204,9 @@ export class BattleScene extends Phaser.Scene {
   /** 몬스터가 쓰러질 때: 굴리기 → 획득자 결정 → 지급 (화면은 나중에) */
   private queueDrop(monsterId: string): void {
     const key = this.monsterKeys.get(monsterId);
-    if (!key) return;
     const p = this.battle.get(monsterId);
-    const drop = rollDrop(this.lootRng, key, p.name, this.encounter.ilvl, 1, this.battle.cfg.balance.items);
+    if (!key || p.tags.includes('summon')) return; // 소환수는 드랍 없음
+    const drop = rollDrop(this.lootRng, key, p.name, this.encounter.ilvl, this.chapterNo, this.battle.cfg.balance.items, this.rankOf(p));
     const recipient = decideRecipient(drop, ['hero'], this.lootRng);
     void recipient; // TODO(멀티): 받은 사람에 따라 지급 대상이 달라짐
     const result = grant(state.inv, state.save, drop);
@@ -225,9 +262,25 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async announceFirst(): Promise<void> {
+    await this.banner(this.encounter.name, 0xd9cdea, 40);
+    if (!this.encounter.timeLimit) await this.banner('튜토리얼 · 제한 시간 없음', 0xb9a9d6, 30);
+    const enemy = this.battle.opponentsOf(this.battle.get('hero'))[0];
+    if (enemy) await this.announceEnemy(enemy);
     const first = this.battle.active;
     if (first.team === 'player') return;
     await this.banner(`${first.name}의 선공!`, 0xff9090, 40);
+  }
+
+  /** 보스·정예 등장 알림 */
+  private async announceEnemy(p: Participant): Promise<void> {
+    if (p.tags.includes('boss-mid') || p.tags.includes('boss-field')) {
+      audio.play('sfx_ultimate');
+      this.fx.vignette(0x8a0a0a, 1200);
+      this.fx.shake(0.01, 300);
+      await this.banner(`${p.tags.includes('boss-mid') ? '중간보스' : '필드보스'}  ${p.name}`, 0xff6a5a, 48);
+    } else if (p.tags.includes('elite')) {
+      await this.banner(`붉은 눈의 ${p.name}!`, 0xff6a5a, 40);
+    }
   }
 
   // ───────────────────────── 사건 재생 ─────────────────────────
@@ -327,6 +380,9 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'enemyEnter':
         await this.playEnemyEnter(e);
+        break;
+      case 'summon':
+        await this.playSummon(e);
         break;
       case 'timeout':
         audio.play('sfx_timeout');
@@ -453,15 +509,47 @@ export class BattleScene extends Phaser.Scene {
     this.wave++;
     this.actors.get(e.replaced)?.container.destroy();
     this.actors.delete(e.replaced);
-    const view = new MonsterView(this, this.L.enemyX, this.L.groundY, p.visual);
+    const view = this.makeMonsterView(p);
     this.actors.set(p.id, view);
     this.hud.replace(e.replaced, p);
     this.hud.setWave(this.wave, this.encounter.waves.length);
     audio.play('sfx_enter');
     await view.enter();
     // 오버킬 이월로 남은 공격이 바로 이어질 수 있으니 짧게만 보여준다
-    this.fx.floatText(view.homeX, view.topY, p.name, 0xff9090, 30);
+    if (p.tags.length) await this.announceEnemy(p);
+    else this.fx.floatText(view.homeX, view.topY, p.name, 0xff9090, 30);
     this.refreshIntent();
+  }
+
+  /** 보스가 소환수를 앞에 세움 (작은 체력바를 머리 위에) */
+  private async playSummon(e: Extract<BattleEvent, { kind: 'summon' }>): Promise<void> {
+    const p = this.battle.get(e.id);
+    const boss = this.actors.get(e.by);
+    const x = this.L.enemyX - 150;
+    const view = this.makeMonsterView(p, x, 1.0);
+    this.actors.set(p.id, view);
+    audio.play('sfx_enter');
+    view.container.setPosition(boss?.homeX ?? x, this.L.groundY).setAlpha(0);
+    this.fx.burst(x, this.L.groundY - 20, 0x6a5a80, 24, 'shard', { speed: [100, 300], gravity: 700 });
+    await new Promise<void>((r) => this.tweens.add({ targets: view.container, x, alpha: 1, duration: 500, ease: 'Quad.out', onComplete: () => r() }));
+    const w = 120;
+    const bg = this.add.rectangle(0, 0, w + 4, 14, 0x000000).setStrokeStyle(1, 0x3a2b4a);
+    const bar = this.add.rectangle(-w / 2, 0, w, 10, 0xb3263a).setOrigin(0, 0.5);
+    const name = this.add.text(0, -20, p.name, { fontFamily: FONT, fontSize: '18px', color: '#ffb0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
+    const box = this.add.container(x, view.topY + 10, [bg, bar, name]).setDepth(15);
+    this.miniBars.set(p.id, { bar, box, maxHp: p.stats.maxHp });
+    await this.banner(`${this.battle.get(e.by).name}: ${p.name} 소환!`, 0xff9090, 36);
+    this.refreshIntent();
+  }
+
+  private updateMiniBar(id: string, hp: number): void {
+    const m = this.miniBars.get(id);
+    if (!m) return;
+    m.bar.setSize(Math.max(0, (hp / m.maxHp) * 120), 10);
+    if (hp <= 0) {
+      m.box.destroy();
+      this.miniBars.delete(id);
+    }
   }
 
   private applyResult(r: EffectResult, entry: ChainEntry): void {
@@ -488,6 +576,7 @@ export class BattleScene extends Phaser.Scene {
         this.fx.floatText(view.homeX + jitter, view.topY + 50, r.crit ? `${r.amount}!` : String(r.amount), r.crit || tier >= 4 ? 0xffd040 : 0xffffff, big);
         if (r.absorbed > 0) this.fx.floatText(view.homeX - 60, view.topY + 100, `막음 ${r.absorbed}`, COLORS.shield, 24);
         this.hud.setHp(r.target, r.hp);
+        this.updateMiniBar(r.target, r.hp);
         this.hud.setShield(r.target, r.shield);
         if (r.lifesteal && r.lifesteal.amount > 0) {
           const a = this.actors.get(r.lifesteal.actor);
@@ -502,6 +591,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'heal':
         this.hud.setHp(r.target, r.hp);
+        this.updateMiniBar(r.target, r.hp);
         this.fx.floatText(view.homeX, view.topY + 50, `+${r.amount}`, 0x4fc26b, 36);
         break;
       case 'gauge':
@@ -556,9 +646,9 @@ export class BattleScene extends Phaser.Scene {
     const shade = this.add.rectangle(0, 0, L.W, L.H, 0x000000, 0.7).setOrigin(0, 0).setDepth(100).setAlpha(0).setInteractive();
     this.tweens.add({ targets: shade, alpha: 1, duration: 400 });
     this.add
-      .text(L.W / 2, L.H * 0.38, win ? '승리' : '패배', {
+      .text(L.W / 2, L.H * 0.34, win ? '스테이지 클리어' : '패배', {
         fontFamily: FONT_SERIF,
-        fontSize: '92px',
+        fontSize: win ? '72px' : '92px',
         color: win ? '#e8c46a' : '#c23a3a',
         stroke: '#000',
         strokeThickness: 10,
@@ -567,15 +657,27 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(101);
     // 패배: 주운 아이템은 유지, 이번 전투에서 번 골드의 일부를 잃음
     const stageCfg = this.battle.cfg.balance.stage;
-    let goldLine = `골드 +${this.goldEarned}`;
-    if (!win) {
+    const lines = [`${this.encounter.name} · ${this.battle.turn}턴`];
+    if (win) {
+      lines.push(`골드 +${this.goldEarned}`);
+      // 진행도: 처음 깬 스테이지면 다음 스테이지가 열림
+      const key = stageKey(this.chapterNo, this.stageNo);
+      const first = !state.save.progress.cleared.includes(key);
+      if (first) {
+        state.save.progress.cleared.push(key);
+        const ch = CHAPTERS[this.chapterNo];
+        if (this.stageNo === ch.campAfter) lines.push('야영지가 지도에 나타났습니다');
+        if (this.stageNo === ch.stages.length) lines.push(`${ch.id}장 완료!  (다음 장은 6단계에서)`);
+        else lines.push(`${ch.id}-${this.stageNo + 1} 스테이지가 열렸습니다`);
+      }
+    } else {
       const lost = Math.min(state.save.gold, Math.floor(this.goldEarned * stageCfg.deathGoldLossRate));
       state.save.gold -= lost;
-      goldLine = lost > 0 ? `번 골드 ${this.goldEarned} 중 ${lost}을 잃었습니다 (아이템은 그대로)` : '아이템과 골드는 그대로입니다';
+      lines.push(lost > 0 ? `번 골드 ${this.goldEarned} 중 ${lost}을 잃었습니다 (아이템은 그대로)` : '아이템과 골드는 그대로입니다');
     }
     state.persist();
     this.add
-      .text(L.W / 2, L.H * 0.38 + 80, `${this.encounter.name} · ${this.battle.turn}턴\n${goldLine}`, {
+      .text(L.W / 2, L.H * 0.34 + 70, lines.join('\n'), {
         fontFamily: FONT,
         fontSize: '26px',
         color: COLORS.textDim,
@@ -585,7 +687,10 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(101);
 
-    makeButton(this, L.W / 2, L.H * 0.6, 360, 90, '다시 싸우기', () => this.scene.restart(), { depth: 102, fontSize: 30 });
-    makeButton(this, L.W / 2, L.H * 0.6 + 110, 360, 90, '준비 화면으로', () => this.scene.start('Prep'), { depth: 102, fontSize: 30 });
+    makeButton(this, L.W / 2, L.H * 0.62, 360, 90, '지도로', () => this.scene.start('Map', { chapter: this.chapterNo }), { depth: 102, fontSize: 30 });
+    makeButton(this, L.W / 2, L.H * 0.62 + 110, 360, 90, '다시 도전', () => this.scene.restart({ chapter: this.chapterNo, stage: this.stageNo }), {
+      depth: 102,
+      fontSize: 30,
+    });
   }
 }

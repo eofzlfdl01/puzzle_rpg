@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MATERIALS, type MaterialKey } from '../../core/items/defs';
 import type { Inventory } from '../../core/items/equip';
 import { itemName } from '../../core/items/item';
 import { swapIntoBag, type Drop, type GrantResult } from '../../core/items/loot';
@@ -36,7 +37,12 @@ export function showLoot(scene: Phaser.Scene, drop: Drop, result: GrantResult, i
     );
     track(
       scene.add
-        .text(W / 2, title.y + 50, `${drop.source} · 골드 +${drop.gold}`, { fontFamily: FONT, fontSize: '24px', color: '#c8b8e0' })
+        .text(
+          W / 2,
+          title.y + 50,
+          [`${drop.source} · 골드 +${drop.gold}`, ...Object.entries(drop.materials).map(([k, v]) => `${MATERIALS[k as MaterialKey]} +${v}`)].join(' · '),
+          { fontFamily: FONT, fontSize: '24px', color: '#c8b8e0', align: 'center', wordWrap: { width: W - 60 } },
+        )
         .setOrigin(0.5)
         .setDepth(DEPTH + 1),
     );

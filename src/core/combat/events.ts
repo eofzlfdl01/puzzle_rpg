@@ -53,6 +53,8 @@ export type BattleEvent =
   | { kind: 'death'; target: string }
   /** 연전: 쓰러진 적 대신 다음 적이 등장 (오버킬 이월 시 남은 공격은 이 적에게) */
   | { kind: 'enemyEnter'; id: string; replaced: string; remaining: number }
+  /** 보스가 소환수를 불러냄 (소환수가 앞에 서서 공격을 먼저 받음) */
+  | { kind: 'summon'; id: string; by: string }
   | { kind: 'extraTurn'; actor: string }
   | { kind: 'turnEnd'; next: string }
   | { kind: 'battleEnd'; winner: Team };

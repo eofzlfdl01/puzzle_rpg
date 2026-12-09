@@ -1,0 +1,20 @@
+{
+  "_설명": "챕터 1. stages: 스테이지마다 나오는 몬스터(waves, 차례로 연전), 드랍 아이템 레벨(ilvl), 몬스터 능력치 배율(scale), timeLimit(false면 촛불 제한 없음 = 튜토리얼), boss(mid=중간보스, field=필드보스). eliteChance: 일반 몬스터가 정예(붉은 눈)로 나올 확률. campAfter: 이 스테이지를 깨면 야영지가 열림",
+  "id": 1,
+  "name": "버려진 묘지",
+  "background": "bg_ch1",
+  "eliteChance": 0.12,
+  "campAfter": 5,
+  "stages": [
+    { "no": 1, "name": "묘지 입구", "waves": ["corpse_crow", "ghoul"], "ilvl": 1, "scale": 0.8, "timeLimit": false },
+    { "no": 2, "name": "쓰러진 비석", "waves": ["ghoul", "corpse_crow"], "ilvl": 1, "scale": 0.9, "timeLimit": false },
+    { "no": 3, "name": "까마귀 둥지", "waves": ["corpse_crow", "corpse_crow", "ghoul"], "ilvl": 2, "scale": 1.0, "timeLimit": true },
+    { "no": 4, "name": "뼈 무더기", "waves": ["skeleton_soldier", "ghoul", "corpse_crow"], "ilvl": 2, "scale": 1.0, "timeLimit": true },
+    { "no": 5, "name": "파헤쳐진 무덤", "waves": ["ghoul", "grave_digger"], "ilvl": 3, "scale": 1.0, "timeLimit": true, "boss": "mid" },
+    { "no": 6, "name": "안개 낀 오솔길", "waves": ["skeleton_soldier", "corpse_crow", "ghoul"], "ilvl": 3, "scale": 1.1, "timeLimit": true },
+    { "no": 7, "name": "납골당 앞", "waves": ["ghoul", "skeleton_soldier", "skeleton_soldier"], "ilvl": 4, "scale": 1.15, "timeLimit": true },
+    { "no": 8, "name": "무너진 담장", "waves": ["corpse_crow", "ghoul", "skeleton_soldier"], "ilvl": 4, "scale": 1.2, "timeLimit": true },
+    { "no": 9, "name": "달빛 언덕", "waves": ["skeleton_soldier", "ghoul", "ghoul"], "ilvl": 5, "scale": 1.25, "timeLimit": true },
+    { "no": 10, "name": "묘지기의 오두막", "waves": ["corpse_crow", "skeleton_soldier", "gravekeeper"], "ilvl": 5, "scale": 1.25, "timeLimit": true, "boss": "field" }
+  ]
+}

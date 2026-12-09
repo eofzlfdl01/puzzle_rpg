@@ -2,14 +2,17 @@
  * 밸런스 시뮬레이터 (일반 테스트에서는 건너뜀).
  * 실행:  $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts --silent=false
  * 주인공도 AI가 대신 둔다 (실수 확률로 사람 실력을 흉내). 필살기는 게이지가 차면 바로 사용.
+ * 주인공은 처음 시작 장비(녹슨 장검 + 낡은 나무 방패)를 낀 상태.
  */
 import { describe, it } from 'vitest';
 import { chooseMove } from '../src/core/ai/ai';
 import { Battle } from '../src/core/combat/Battle';
 import type { BattleEvent } from '../src/core/combat/events';
 import { DEFAULT_CONFIG } from '../src/core/config';
-import { ENCOUNTERS, HERO, MONSTERS, makeHero, makeMonster } from '../src/core/data';
-import { buildHero, starterEquipment } from '../src/core/items/equip';
+import { CHAPTERS, HERO, MONSTERS, makeHero, makeMonster } from '../src/core/data';
+import { buildHero, starterEquipment, type Equipment } from '../src/core/items/equip';
+import { rollItem } from '../src/core/items/item';
+import { Rng } from '../src/core/rng';
 
 interface Stats {
   wins: number;
@@ -23,16 +26,40 @@ interface Stats {
   enemyUlts: number;
 }
 
-function simulate(waves: string[], N = 300): Stats {
+/** 파밍한 장비 흉내: 모든 칸에 그 레벨의 레어 아이템 (무기는 한손검, 왼손은 방패) */
+function farmedGear(ilvl: number, seed: number): Equipment {
+  const rng = new Rng(seed * 7919);
+  const cfg = DEFAULT_CONFIG.balance.items;
+  const r = (base: string) => rollItem(rng, { ilvl, grade: 'rare', base }, cfg);
+  return {
+    weapon: r(ilvl >= 3 ? 'knight_sword' : 'rusty_sword'),
+    offhand: r(ilvl >= 3 ? 'iron_shield' : 'wooden_shield'),
+    helmet: r(ilvl >= 2 ? 'iron_helm' : 'cloth_hood'),
+    armor: r(ilvl >= 2 ? 'chain_mail' : 'leather_armor'),
+    gloves: r('leather_gloves'),
+    boots: r('leather_boots'),
+    ring1: r('bone_ring'),
+    ring2: r('bone_ring'),
+    necklace: r('blood_pendant'),
+  };
+}
+
+function simulate(waves: string[], scale = 1, N = 300, gearIlvl = 0): Stats {
   const s: Stats = { wins: 0, heroTurns: 0, hpLeft: 0, moves: 0, matches: 0, maxMatches: 0, extra: 0, heroUlts: 0, enemyUlts: 0 };
   for (let seed = 1; seed <= N; seed++) {
-    // 처음 시작 장비(녹슨 장검 + 낡은 나무 방패)를 낀 주인공
-    const hero = makeHero(buildHero(HERO.stats, HERO.ultimate, starterEquipment(), DEFAULT_CONFIG.balance.items));
+    const gear = gearIlvl > 0 ? farmedGear(gearIlvl, seed) : starterEquipment();
+    const hero = makeHero(buildHero(HERO.stats, HERO.ultimate, gear, DEFAULT_CONFIG.balance.items));
     hero.ai = { mistakeChance: 0.35, topN: 3 };
-    const mons = waves.map((k, i) => makeMonster(k, i));
-    const battle = new Battle({ seed, participants: [hero, mons[0]], reserves: mons.slice(1) });
+    const mons = waves.map((k, i) => makeMonster(k, i, { scale }));
+    const battle = new Battle({
+      seed,
+      participants: [hero, mons[0]],
+      reserves: mons.slice(1),
+      summon: (k, id) => makeMonster(k, 0, { id, scale }),
+    });
     for (let i = 0; i < 600 && !battle.winner; i++) {
-      battle.beginTurn();
+      const start = battle.beginTurn();
+      if (start.some((e) => e.kind === 'turnEnd')) continue;
       const actor = battle.active;
       if (actor.id === 'hero') s.heroTurns++;
       if (battle.canUseUltimate(actor)) {
@@ -41,9 +68,12 @@ function simulate(waves: string[], N = 300): Stats {
         else s.enemyUlts++;
         if (battle.winner) break;
       }
+      if (battle.winner) break;
       const m = chooseMove(battle, actor, battle.aiRng);
-      const ev: BattleEvent[] = m ? battle.tryMove(m)! : battle.skipTurn();
-      const n = ev.filter((e) => e.kind === 'cascade').reduce((a, e) => a + (e.kind === 'cascade' ? e.groups.length : 0), 0);
+      const tried = m ? battle.tryMove(m) : null;
+      if (m && !tried) throw new Error(`유효하지 않은 수: ${JSON.stringify(m)} 승자=${battle.winner} 차례=${battle.active.id}/${actor.id}`);
+      const ev: BattleEvent[] = tried ?? battle.skipTurn();
+      const n = ev.reduce((a, e) => a + (e.kind === 'cascade' ? e.groups.length : 0), 0);
       s.moves++;
       s.matches += n;
       s.maxMatches = Math.max(s.maxMatches, n);
@@ -67,11 +97,19 @@ function report(label: string, s: Stats, N = 300): string {
 }
 
 describe.runIf(import.meta.env.VITE_SIM)('밸런스 시뮬레이션', () => {
-  it('몬스터 1:1', () => {
+  it('몬스터 1:1 (배율 1)', () => {
     console.log(Object.entries(MONSTERS).map(([k, m]) => report(`vs ${m.name}`, simulate([k]))).join('\n'));
-  }, 120_000);
+  }, 180_000);
 
-  it('연전 전체', () => {
-    console.log(Object.entries(ENCOUNTERS).map(([, e]) => report(e.name, simulate(e.waves))).join('\n'));
-  }, 120_000);
+  it('1챕터 스테이지 (시작 장비 그대로)', () => {
+    const ch = CHAPTERS[1];
+    console.log(ch.stages.map((st) => report(`${ch.id}-${st.no} ${st.name}`, simulate(st.waves, st.scale, 150), 150)).join('\n'));
+  }, 300_000);
+
+  it('1챕터 스테이지 (그 레벨의 레어 장비를 모두 낀 경우)', () => {
+    const ch = CHAPTERS[1];
+    console.log(
+      ch.stages.map((st) => report(`파밍 ${ch.id}-${st.no} ${st.name}`, simulate(st.waves, st.scale, 150, Math.max(1, st.ilvl - 1)), 150)).join('\n'),
+    );
+  }, 300_000);
 });

@@ -1,5 +1,5 @@
 {
-  "_설명": "role: speedy(속공) / tank(탱커) / brawler(강타) / disruptor(방해). ai.mistakeChance: 일부러 차선책을 고를 확률",
+  "_설명": "role: speedy(속공) / tank(탱커) / brawler(강타) / disruptor(방해). ai.mistakeChance: 일부러 차선책을 고를 확률, ai.skullWeight: 해골을 얼마나 노리는지. boss: mid(중간보스)/field(필드보스). traits.summonAtHpPct: 체력이 이 비율 아래로 내려가면 summonMonster를 한 번 소환. mods·blockBonus: 장비 옵션과 같은 효과",
   "ghoul": {
     "name": "구울",
     "role": "brawler",
@@ -33,6 +33,45 @@
       "lifesteal": 0
     },
     "ai": { "mistakeChance": 0.4, "topN": 4 }
+  },
+  "grave_digger": {
+    "name": "무덤 파는 자",
+    "role": "brawler",
+    "visual": "digger",
+    "ultimate": "digger_bury",
+    "boss": "mid",
+    "traits": { "summonAtHpPct": 0.5, "summonMonster": "skeleton_soldier" },
+    "stats": {
+      "maxHp": 170,
+      "atk": 21,
+      "mag": 8,
+      "def": 10,
+      "speed": 7,
+      "critChance": 0.08,
+      "critDamage": 1.5,
+      "lifesteal": 0
+    },
+    "ai": { "mistakeChance": 0.2, "topN": 3 }
+  },
+  "gravekeeper": {
+    "name": "묘지기",
+    "role": "disruptor",
+    "visual": "keeper",
+    "ultimate": "keeper_bell",
+    "boss": "field",
+    "mods": { "soulVessel": 20 },
+    "blockBonus": { "skull": 0.5 },
+    "stats": {
+      "maxHp": 220,
+      "atk": 19,
+      "mag": 19,
+      "def": 12,
+      "speed": 9,
+      "critChance": 0.08,
+      "critDamage": 1.5,
+      "lifesteal": 0
+    },
+    "ai": { "mistakeChance": 0.12, "topN": 3, "skullWeight": 3 }
   },
   "corpse_crow": {
     "name": "시체 까마귀",

@@ -33,7 +33,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => {
       audio.unlock();
       this.cameras.main.fadeOut(400, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Prep'));
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Map'));
     });
   }
 }

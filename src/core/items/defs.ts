@@ -88,11 +88,25 @@ export interface LootTable {
   gold: [number, number];
 }
 
+/** 강화 재료 (5단계에서 사용) */
+export const MATERIALS = { enhance: '강화 주문서', protect: '파괴 방지 주문서', downProtect: '하락 방지 주문서' } as const;
+export type MaterialKey = keyof typeof MATERIALS;
+
+export interface BossLoot extends Partial<LootTable> {
+  setGuaranteed?: boolean;
+  materials?: Partial<Record<MaterialKey, [number, number] | { chance: number; count: number }>>;
+}
+
 export const BASES = withoutNotes<BaseDef>(basesJson);
 export const AFFIXES = withoutNotes<AffixDef>(affixesJson);
 export const UNIQUES = withoutNotes<UniqueDef>(uniquesJson);
 export const SETS = withoutNotes<SetDef>(setsJson);
-export const LOOT = lootJson as unknown as { default: LootTable; monsters: Record<string, Partial<LootTable>> };
+export const LOOT = lootJson as unknown as {
+  default: LootTable;
+  monsters: Record<string, Partial<LootTable>>;
+  elite: { dropChanceBonus: number; gradeMult: Record<Grade, number>; goldMult: number };
+  bosses: Record<'mid' | 'field', BossLoot>;
+};
 
 export function lootTableFor(monsterKey: string): LootTable {
   return { ...LOOT.default, ...LOOT.monsters[monsterKey] };

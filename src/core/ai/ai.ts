@@ -70,7 +70,7 @@ function scoreChain(battle: Battle, actor: Participant, chain: ChainEntry[]): nu
         break;
       }
       case 'gauge':
-        score += baseAmount(actor, actor, entry, cfg) * 0.5;
+        score += baseAmount(actor, actor, entry, cfg) * 0.5 * (actor.ai?.skullWeight ?? 1);
         break;
     }
   }

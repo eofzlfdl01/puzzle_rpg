@@ -22,6 +22,8 @@ export interface BattleSetup {
   participants: Participant[];
   /** 연전: 앞의 적이 쓰러지면 차례로 등장하는 적 */
   reserves?: Participant[];
+  /** 보스 소환 패턴에 쓰는 몬스터 생성기 (몬스터 키, 새 id) */
+  summon?: (key: string, id: string) => Participant;
   config?: GameConfig;
 }
 
@@ -63,9 +65,13 @@ export class Battle {
   private readonly reportedDeaths = new Set<string>();
   /** 묘지기 세트 4: 필살기 뒤 첫 효과 2배 대기 중인 참가자 */
   private readonly postUltPending = new Set<string>();
+  /** 이미 소환을 한 보스 */
+  private readonly summoned = new Set<string>();
+  private readonly summonFn?: BattleSetup['summon'];
 
   constructor(setup: BattleSetup) {
     this.cfg = setup.config ?? DEFAULT_CONFIG;
+    this.summonFn = setup.summon;
     this.participants = setup.participants;
     this.reserves = [...(setup.reserves ?? [])];
     this.boardRng = Rng.derive(setup.seed, 'board');
@@ -506,14 +512,31 @@ export class Battle {
 
   // ───────────────────────── 사망·턴 종료 ─────────────────────────
 
+  /** 보스 소환: 체력이 기준 아래로 내려가면 앞에 소환수를 세운다 (공격은 소환수가 먼저 받음) */
+  private checkSummons(events: BattleEvent[]) {
+    for (const p of [...this.participants]) {
+      const t = p.traits;
+      if (!t.summonAtHpPct || !t.summonMonster || !this.summonFn || !isAlive(p) || this.summoned.has(p.id)) continue;
+      if (p.hp > p.stats.maxHp * t.summonAtHpPct) continue;
+      this.summoned.add(p.id);
+      const s = this.summonFn(t.summonMonster, `${p.id}-s`);
+      s.tags.push('summon');
+      this.participants.splice(this.participants.indexOf(p), 0, s);
+      this.order.splice(this.order.indexOf(p.id) + 1, 0, s.id);
+      this.applyStartBonuses(s);
+      events.push({ kind: 'summon', id: s.id, by: p.id });
+    }
+  }
+
   private checkDeaths(): BattleEvent[] {
     const events: BattleEvent[] = [];
+    this.checkSummons(events);
     for (const p of [...this.participants]) {
       if (isAlive(p) || this.reportedDeaths.has(p.id)) continue;
       this.reportedDeaths.add(p.id);
       events.push({ kind: 'death', target: p.id });
-      // 연전: 쓰러진 적 자리에 다음 적이 들어온다 (턴 순서도 그 자리를 이어받음)
-      if (p.team === 'enemy' && this.reserves.length > 0) {
+      // 연전: 쓰러진 적 자리에 다음 적이 들어온다 (턴 순서도 그 자리를 이어받음). 소환수는 제외
+      if (p.team === 'enemy' && !p.tags.includes('summon') && this.reserves.length > 0) {
         const next = this.reserves.shift()!;
         this.participants.push(next);
         this.order[this.order.indexOf(p.id)] = next.id;

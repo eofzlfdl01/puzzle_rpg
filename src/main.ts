@@ -4,7 +4,7 @@ import { GAME_WIDTH, computeGameHeight } from './view/layout';
 import { BattleScene } from './view/scenes/BattleScene';
 import { BootScene } from './view/scenes/BootScene';
 import { InventoryScene } from './view/scenes/InventoryScene';
-import { PrepScene } from './view/scenes/PrepScene';
+import { MapScene } from './view/scenes/MapScene';
 import { TitleScene } from './view/scenes/TitleScene';
 
 const parent = document.getElementById('game')!;
@@ -21,7 +21,7 @@ function start() {
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     input: { activePointers: 2 },
-    scene: [BootScene, TitleScene, PrepScene, InventoryScene, BattleScene],
+    scene: [BootScene, TitleScene, MapScene, InventoryScene, BattleScene],
   });
 
   // 개발 중 브라우저 콘솔에서 상태를 살펴보기 위함

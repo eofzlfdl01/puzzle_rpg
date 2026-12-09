@@ -276,8 +276,61 @@ function drawCrow(scene: Phaser.Scene, key: string) {
   });
 }
 
+/** 중간보스 무덤 파는 자: 구부정한 몸에 삽, 허리에 등불 */
+function drawDigger(scene: Phaser.Scene, key: string) {
+  draw(scene, key, 240, 230, (g) => {
+    // 삽 (뒤)
+    g.lineStyle(8, 0x1a1410, 1);
+    g.lineBetween(60, 20, 150, 200);
+    poly(g, [[40, 4], [74, 0], [80, 34], [52, 44]], 0x2a2436);
+    outline(g, [[40, 4], [74, 0], [80, 34]], 0x8d8aa0, 0.7);
+    // 다리
+    poly(g, [[110, 160], [100, 222], [86, 228], [118, 228], [128, 166]], SIL);
+    poly(g, [[150, 160], [162, 222], [152, 228], [182, 228], [168, 164]], 0x050407);
+    // 몸통 (구부정)
+    poly(g, [[96, 170], [84, 120], [96, 80], [130, 62], [170, 72], [188, 110], [182, 160], [150, 176]], SIL);
+    // 넝마 끝자락
+    for (let i = 0; i < 6; i++) poly(g, [[96 + i * 15, 168], [104 + i * 15, 192], [112 + i * 15, 170]], SIL);
+    // 머리 (두건) + 앞으로 내민 팔
+    g.fillStyle(SIL, 1).fillCircle(96, 82, 26);
+    poly(g, [[78, 64], [104, 48], [124, 66]], SIL);
+    poly(g, [[110, 100], [80, 120], [66, 112], [62, 120], [84, 132], [122, 116]], SIL);
+    outline(g, [[130, 62], [170, 72], [188, 110]], RIM, 0.6);
+    // 허리 등불
+    glow(g, 150, 150, 10, 0xffb347, 5, 0.12);
+    g.fillStyle(0x2a2436, 1).fillRect(142, 140, 16, 20);
+    g.fillStyle(0xffd27a, 1).fillRect(146, 144, 8, 12);
+  });
+}
+
+/** 필드보스 묘지기: 키 큰 두건 쓴 형체, 긴 외투, 손에 종 */
+function drawKeeper(scene: Phaser.Scene, key: string) {
+  draw(scene, key, 260, 300, (g) => {
+    // 외투 (뒤로 펄럭)
+    poly(g, [[120, 70], [190, 90], [240, 290], [80, 300], [70, 160]], 0x050407);
+    // 몸
+    poly(g, [[100, 80], [160, 80], [180, 180], [196, 300], [64, 300], [84, 180]], SIL);
+    for (let i = 0; i < 8; i++) poly(g, [[64 + i * 17, 296], [72 + i * 17, 300], [80 + i * 17, 296]], SIL);
+    outline(g, [[160, 80], [180, 180], [196, 300]], RIM, 0.6);
+    // 두건
+    poly(g, [[90, 82], [108, 20], [150, 10], [170, 40], [168, 90]], SIL);
+    poly(g, [[104, 40], [142, 34], [150, 78], [108, 80]], 0x020203);
+    outline(g, [[150, 10], [170, 40], [168, 90]], 0x5fd16a, 0.5);
+    // 앞으로 뻗은 팔 + 종
+    poly(g, [[104, 110], [60, 150], [44, 170], [56, 176], [72, 160], [116, 130]], SIL);
+    g.lineStyle(3, 0x4a4030, 1).lineBetween(46, 172, 40, 190);
+    poly(g, [[22, 190], [58, 190], [54, 216], [26, 216]], 0x3a3028);
+    g.fillStyle(0x8a7a5a, 1).fillCircle(40, 220, 4);
+    outline(g, [[22, 190], [58, 190], [54, 216]], 0xc8a050, 0.7);
+    // 허리의 열쇠 꾸러미
+    g.lineStyle(2, 0x8a7a5a, 0.9).strokeCircle(150, 190, 10);
+  });
+}
+
 function drawEyes(scene: Phaser.Scene, key: string, kind: string) {
-  const color = kind === 'crow' ? 0xff7a3a : kind === 'skeleton' ? 0x7ad8ff : 0xd8ff6a;
+  const color = (
+    { crow: 0xff7a3a, skeleton: 0x7ad8ff, digger: 0xffb347, keeper: 0x7affa0, elite: 0xff2a2a } as Record<string, number>
+  )[kind] ?? 0xd8ff6a;
   const two = kind !== 'crow';
   draw(scene, key, 44, 26, (g) => {
     glow(g, 12, 13, 6, color, 5, 0.14);
@@ -451,6 +504,8 @@ export function generateProcedural(scene: Phaser.Scene, key: string, fallback: s
     case 'monster':
       if (name === 'skeleton') return drawSkeleton(scene, key);
       if (name === 'crow') return drawCrow(scene, key);
+      if (name === 'digger') return drawDigger(scene, key);
+      if (name === 'keeper') return drawKeeper(scene, key);
       return drawMonster(scene, key, name);
     case 'eyes':
       return drawEyes(scene, key, name);

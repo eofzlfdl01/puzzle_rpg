@@ -184,9 +184,10 @@ describe('드랍: 굴리기 → 획득자 → 지급', () => {
 
   it('가방이 꽉 차면 넣지 않고 선택을 요구, 버리고 넣기 가능', () => {
     const v = inv([item('bone_ring')], 1);
-    const wallet = { gold: 0 };
+    const wallet = { gold: 0, materials: { enhance: 0, protect: 0, downProtect: 0 } };
     const newItem = item('rusty_sword');
-    expect(grant(v, wallet, { item: newItem, gold: 10, source: '구울' })).toEqual({ kind: 'bagFull' });
+    expect(grant(v, wallet, { item: newItem, gold: 10, materials: { enhance: 2 }, source: '구울' })).toEqual({ kind: 'bagFull' });
+    expect(wallet.materials.enhance).toBe(2);
     expect(wallet.gold).toBe(10);
     expect(swapIntoBag(v, v.bag[0].uid, newItem)).toBe(true);
     expect(v.bag).toEqual([newItem]);
@@ -205,7 +206,7 @@ describe('저장', () => {
   });
 
   it('깨진 저장이나 저장소가 없어도 새로 시작', () => {
-    expect(migrate('엉망', 20).gold).toBe(0);
+    expect(migrate('엉망', 20)).toBeNull();
     expect(loadSave(null, 20).inventory.bagSize).toBe(20);
     const broken = { getItem: () => '{이건 json 아님', setItem: () => {} };
     expect(loadSave(broken, 20).gold).toBe(0);

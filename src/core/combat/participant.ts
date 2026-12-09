@@ -72,7 +72,19 @@ export interface AiProfile {
   mistakeChance: number;
   /** 차선책을 고를 때 상위 몇 개 안에서 고를지 */
   topN: number;
+  /** 해골(게이지)을 얼마나 중시하는지 (기본 1) */
+  skullWeight?: number;
 }
+
+/** 보스 특수 패턴 */
+export interface Traits {
+  /** 체력이 이 비율 아래로 내려가면 summonMonster를 한 번 소환 */
+  summonAtHpPct?: number;
+  summonMonster?: string;
+}
+
+/** elite: 정예(붉은 눈) / boss-mid, boss-field: 보스 / summon: 소환수 (드랍 없음, 연전 교체 안 함) */
+export type Tag = 'elite' | 'boss-mid' | 'boss-field' | 'summon';
 
 export interface Participant {
   id: string;
@@ -90,6 +102,8 @@ export interface Participant {
   visual: string;
   /** 필살기 id (ultimates.json). 주인공은 목걸이에서 결정 */
   ultimate: string;
+  tags: Tag[];
+  traits: Traits;
 }
 
 export type BaseStats = Omit<Stats, 'blockBonus' | 'damageTakenReduction' | 'magicResist'> &
@@ -115,11 +129,15 @@ export function makeParticipant(opts: {
   visual: string;
   ultimate?: string;
   mods?: Partial<Mods>;
+  tags?: Tag[];
+  traits?: Traits;
 }): Participant {
   const stats = makeStats(opts.stats);
   return {
     ...opts,
     ultimate: opts.ultimate ?? 'strike',
+    tags: opts.tags ?? [],
+    traits: opts.traits ?? {},
     stats,
     mods: { ...emptyMods(), ...opts.mods },
     statuses: [],
