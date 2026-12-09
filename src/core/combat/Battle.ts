@@ -1,0 +1,232 @@
+import type { Board } from '../board/Board';
+import { resolveCascades } from '../board/cascade';
+import { createInitialBoard, shuffleBoard } from '../board/generate';
+import { findValidMoves, isValidMove, type Move } from '../board/moves';
+import { pushToChain, type ChainEntry } from '../chain';
+import { DEFAULT_CONFIG, type GameConfig } from '../config';
+import { Rng } from '../rng';
+import { BLOCK_TYPES, type Team } from '../types';
+import { absorbWithShield, mitigate } from './damage';
+import { baseAmount, selectTargets } from './effects';
+import type { BattleEvent, CascadeGroupInfo, EffectResult } from './events';
+import { isAlive, type Participant } from './participant';
+
+export interface BattleSetup {
+  /** 같은 시드 + 같은 수 목록 = 완전히 같은 전투 (리플레이·온라인 동기화 기반) */
+  seed: number;
+  /** TODO(멀티): 플레이어 최대 3명 + 적 1명까지 같은 구조로 동작하도록 배열로 받는다 */
+  participants: Participant[];
+  config?: GameConfig;
+}
+
+const teamRank = (t: Team) => (t === 'player' ? 0 : 1);
+
+/**
+ * 전투 규칙 전체. 화면(Phaser)을 전혀 모른다.
+ * 흐름: beginTurn() → tryMove(move) 또는 skipTurn() → (다음 턴) beginTurn() ...
+ */
+export class Battle {
+  readonly cfg: GameConfig;
+  readonly board: Board;
+  readonly participants: Participant[];
+  /** 턴 순서 (속도 높은 순, 같으면 플레이어 먼저) */
+  readonly order: string[];
+  readonly aiRng: Rng;
+  winner: Team | null = null;
+  turn = 1;
+  isExtraTurn = false;
+
+  private ptr = 0;
+  private extraTurnsThisTurn = 0;
+  private readonly boardRng: Rng;
+  private readonly combatRng: Rng;
+  private readonly reportedDeaths = new Set<string>();
+
+  constructor(setup: BattleSetup) {
+    this.cfg = setup.config ?? DEFAULT_CONFIG;
+    this.participants = setup.participants;
+    this.boardRng = Rng.derive(setup.seed, 'board');
+    this.combatRng = Rng.derive(setup.seed, 'combat');
+    this.aiRng = Rng.derive(setup.seed, 'ai');
+    const { rows, cols } = this.cfg.balance.board;
+    this.board = createInitialBoard(rows, cols, this.boardRng);
+    this.order = [...this.participants]
+      .sort((a, b) => b.stats.speed - a.stats.speed || teamRank(a.team) - teamRank(b.team))
+      .map((p) => p.id);
+  }
+
+  get maxTier(): number {
+    return this.cfg.balance.chain.multipliers.length;
+  }
+
+  get(id: string): Participant {
+    const p = this.participants.find((x) => x.id === id);
+    if (!p) throw new Error(`참가자 없음: ${id}`);
+    return p;
+  }
+
+  get active(): Participant {
+    return this.get(this.order[this.ptr]);
+  }
+
+  opponentsOf(actor: Participant): Participant[] {
+    return this.participants.filter((p) => p.team !== actor.team && isAlive(p));
+  }
+
+  tierName(entry: ChainEntry): string {
+    return this.cfg.blocks[entry.type].tiers[entry.tier - 1];
+  }
+
+  beginTurn(): BattleEvent[] {
+    const actor = this.active;
+    const events: BattleEvent[] = [{ kind: 'turnStart', actor: actor.id, turn: this.turn, extra: this.isExtraTurn }];
+    // 쉴드는 "다음 상대 턴"까지만 유지 → 내 새 턴이 시작되면 사라진다 (추가 턴은 같은 턴의 연장)
+    if (!this.isExtraTurn && actor.shield > 0) {
+      actor.shield = 0;
+      events.push({ kind: 'shieldExpired', target: actor.id });
+    }
+    this.ensureMovesExist(events);
+    return events;
+  }
+
+  /** 유효하지 않은 수면 null (화면에서 되돌리기 연출) */
+  tryMove(move: Move): BattleEvent[] | null {
+    if (this.winner || !isValidMove(this.board, move)) return null;
+    const actor = this.active;
+    const events: BattleEvent[] = [];
+
+    const ids: [number, number] = [this.board.get(move.a)!.id, this.board.get(move.b)!.id];
+    this.board.swap(move.a, move.b);
+    events.push({ kind: 'swap', move, ids });
+
+    const refill = (b: Board) => b.newBlock(this.boardRng.pick(BLOCK_TYPES));
+    const steps = resolveCascades(this.board, refill, [move.a, move.b]);
+    const chain: ChainEntry[] = [];
+    let matchCount = 0;
+    let longest = 0;
+    for (const step of steps) {
+      const groups: CascadeGroupInfo[] = step.groups.map((group) => {
+        const merges = pushToChain(chain, group.type, this.maxTier);
+        matchCount++;
+        longest = Math.max(longest, group.longestLine);
+        return { group, merges, chain: chain.map((e) => ({ ...e })) };
+      });
+      events.push({ kind: 'cascade', groups, falls: step.falls, spawns: step.spawns });
+    }
+    this.ensureMovesExist(events);
+
+    events.push(...this.executeChain(actor, chain));
+
+    const et = this.cfg.balance.extraTurn;
+    const earned = longest >= et.minLineLength || matchCount >= et.minMatchesPerTurn;
+    events.push(...this.endTurn(earned));
+    return events;
+  }
+
+  /** 제한 시간 초과 등으로 아무것도 못 하고 넘어감 */
+  skipTurn(): BattleEvent[] {
+    if (this.winner) return [];
+    return [{ kind: 'timeout', actor: this.active.id }, ...this.endTurn(false)];
+  }
+
+  private ensureMovesExist(events: BattleEvent[]): void {
+    if (findValidMoves(this.board).length > 0) return;
+    shuffleBoard(this.board, this.boardRng);
+    events.push({ kind: 'shuffle', cells: this.board.cells.map((row) => row.map((c) => (c ? { ...c } : null))) });
+  }
+
+  private executeChain(actor: Participant, chain: ChainEntry[]): BattleEvent[] {
+    const events: BattleEvent[] = [{ kind: 'chainStart', actor: actor.id, chain: chain.map((e) => ({ ...e })) }];
+    const dmgCfg = this.cfg.balance.damage;
+
+    chain.forEach((entry, index) => {
+      if (this.winner) return;
+      const def = this.cfg.blocks[entry.type];
+      // TODO(2단계): 오버킬 이월 — 대상이 죽으면 남은 공격은 다음 몬스터에게
+      const targets = selectTargets(actor, this.participants, def.target, this.combatRng);
+      const results: EffectResult[] = [];
+
+      for (const t of targets) {
+        const amount = baseAmount(actor, t, entry, this.cfg);
+        switch (def.effect) {
+          case 'physical':
+          case 'magic': {
+            const ignore = def.effect === 'magic' ? dmgCfg.magicDefenseIgnore : 0;
+            let dmg = mitigate(amount, t.stats.def, ignore, dmgCfg);
+            dmg = Math.max(dmgCfg.minDamage, Math.round(dmg * (1 - t.stats.damageTakenReduction)));
+            const crit = this.combatRng.chance(actor.stats.critChance);
+            if (crit) dmg = Math.round(dmg * actor.stats.critDamage);
+            const { absorbed, toHp, shieldLeft } = absorbWithShield(dmg, t.shield);
+            t.shield = shieldLeft;
+            t.hp = Math.max(0, t.hp - toHp);
+            const result: EffectResult = { kind: 'damage', target: t.id, amount: dmg, absorbed, crit, hp: t.hp, shield: t.shield };
+            if (actor.stats.lifesteal > 0 && toHp > 0) {
+              const heal = Math.min(Math.round(toHp * actor.stats.lifesteal), actor.stats.maxHp - actor.hp);
+              actor.hp += heal;
+              result.lifesteal = { actor: actor.id, amount: heal, hp: actor.hp };
+            }
+            results.push(result);
+            break;
+          }
+          case 'shield':
+            t.shield += amount;
+            results.push({ kind: 'shield', target: t.id, amount, shield: t.shield });
+            break;
+          case 'heal': {
+            const heal = Math.min(amount, t.stats.maxHp - t.hp);
+            t.hp += heal;
+            results.push({ kind: 'heal', target: t.id, amount: heal, hp: t.hp });
+            break;
+          }
+          case 'gauge': {
+            const max = this.cfg.balance.gauge.max;
+            const gain = Math.min(amount, max - t.gauge);
+            t.gauge += gain;
+            results.push({ kind: 'gauge', target: t.id, amount: gain, gauge: t.gauge });
+            break;
+          }
+        }
+      }
+
+      events.push({ kind: 'action', actor: actor.id, index, entry: { ...entry }, name: this.tierName(entry), results });
+      events.push(...this.checkDeaths());
+    });
+
+    events.push({ kind: 'chainEnd', actor: actor.id });
+    return events;
+  }
+
+  private checkDeaths(): BattleEvent[] {
+    const events: BattleEvent[] = [];
+    for (const p of this.participants) {
+      if (!isAlive(p) && !this.reportedDeaths.has(p.id)) {
+        this.reportedDeaths.add(p.id);
+        events.push({ kind: 'death', target: p.id });
+      }
+    }
+    for (const team of ['player', 'enemy'] as Team[]) {
+      if (!this.winner && !this.participants.some((p) => p.team === team && isAlive(p))) {
+        this.winner = team === 'player' ? 'enemy' : 'player';
+        events.push({ kind: 'battleEnd', winner: this.winner });
+      }
+    }
+    return events;
+  }
+
+  private endTurn(earnedExtra: boolean): BattleEvent[] {
+    if (this.winner) return [];
+    const actor = this.active;
+    if (earnedExtra && this.extraTurnsThisTurn < this.cfg.balance.extraTurn.maxPerTurn) {
+      this.extraTurnsThisTurn++;
+      this.isExtraTurn = true;
+      return [{ kind: 'extraTurn', actor: actor.id }];
+    }
+    this.isExtraTurn = false;
+    this.extraTurnsThisTurn = 0;
+    do {
+      this.ptr = (this.ptr + 1) % this.order.length;
+    } while (!isAlive(this.active));
+    this.turn++;
+    return [{ kind: 'turnEnd', next: this.active.id }];
+  }
+}

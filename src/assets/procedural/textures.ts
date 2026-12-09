@@ -1,0 +1,418 @@
+import Phaser from 'phaser';
+import type { BlockType } from '../../core/types';
+import type { Layout } from '../../view/layout';
+import { BLOCK_COLORS, COLORS, darken, lerpColor, lighten } from '../../view/theme';
+
+/**
+ * 매니페스트의 fallback 이름 → 코드로 그린 임시 텍스처.
+ * 실제 이미지 파일이 있으면 이 함수들은 호출되지 않는다.
+ */
+
+type G = Phaser.GameObjects.Graphics;
+type Pt = [number, number];
+
+function tf(pts: Pt[], cx: number, cy: number, s = 1, rot = 0) {
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  return pts.map(([x, y]) => ({ x: cx + (x * cos - y * sin) * s, y: cy + (x * sin + y * cos) * s }));
+}
+
+function poly(g: G, pts: Pt[], color: number, alpha = 1, cx = 0, cy = 0, s = 1, rot = 0) {
+  g.fillStyle(color, alpha);
+  g.fillPoints(tf(pts, cx, cy, s, rot), true);
+}
+
+function outline(g: G, pts: Pt[], color: number, alpha: number, width = 2) {
+  g.lineStyle(width, color, alpha);
+  g.strokePoints(tf(pts, 0, 0), true);
+}
+
+function glow(g: G, x: number, y: number, r: number, color: number, layers = 6, alpha = 0.08) {
+  for (let i = layers; i >= 1; i--) {
+    g.fillStyle(color, alpha);
+    g.fillCircle(x, y, r * (0.4 + i * 0.25));
+  }
+}
+
+function draw(scene: Phaser.Scene, key: string, w: number, h: number, fn: (g: G) => void) {
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  fn(g);
+  g.generateTexture(key, Math.ceil(w), Math.ceil(h));
+  g.destroy();
+}
+
+// ───────────────────────── 퍼즐 블록 ─────────────────────────
+
+const ICONS: Record<BlockType, (g: G, cx: number, cy: number, c: number, s: number) => void> = {
+  sword(g, cx, cy, c, s) {
+    const rot = Math.PI / 4;
+    const blade: Pt[] = [[0, -36], [6, -27], [6, 12], [-6, 12], [-6, -27]];
+    poly(g, blade, c, 0.25, cx, cy, s * 1.25, rot);
+    poly(g, blade, lighten(c, 0.55), 1, cx, cy, s, rot);
+    poly(g, [[0, -34], [3, -27], [3, 10], [0, 10]], lighten(c, 0.85), 1, cx, cy, s, rot);
+    poly(g, [[-18, 12], [18, 12], [18, 19], [-18, 19]], c, 1, cx, cy, s, rot);
+    poly(g, [[-3.5, 19], [3.5, 19], [3.5, 31], [-3.5, 31]], darken(c, 0.35), 1, cx, cy, s, rot);
+    const [pm] = tf([[0, 35]], cx, cy, s, rot);
+    g.fillStyle(c, 1);
+    g.fillCircle(pm.x, pm.y, 5 * s);
+  },
+  magic(g, cx, cy, c, s) {
+    const star = (outer: number, inner: number): Pt[] =>
+      Array.from({ length: 16 }, (_, i) => {
+        const r = i % 2 === 0 ? outer : inner;
+        const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+        return [Math.cos(a) * r, Math.sin(a) * r] as Pt;
+      });
+    g.lineStyle(3 * s, c, 0.55);
+    g.strokeCircle(cx, cy, 26 * s);
+    poly(g, star(38, 12), c, 0.25, cx, cy, s);
+    poly(g, star(32, 10), c, 1, cx, cy, s);
+    poly(g, star(20, 7), lighten(c, 0.5), 1, cx, cy, s, Math.PI / 8);
+    g.fillStyle(lighten(c, 0.85), 1);
+    g.fillCircle(cx, cy, 6 * s);
+  },
+  shield(g, cx, cy, c, s) {
+    const shape: Pt[] = [[-25, -29], [25, -29], [25, -2], [0, 33], [-25, -2]];
+    poly(g, shape, c, 0.25, cx, cy, s * 1.18);
+    poly(g, shape, c, 1, cx, cy, s);
+    poly(g, shape, darken(c, 0.45), 1, cx, cy + 1 * s, s * 0.72);
+    poly(g, [[-3, -22], [3, -22], [3, 20], [-3, 20]], lighten(c, 0.6), 1, cx, cy, s);
+    poly(g, [[-18, -8], [18, -8], [18, -2], [-18, -2]], lighten(c, 0.6), 1, cx, cy, s);
+  },
+  potion(g, cx, cy, c, s) {
+    g.fillStyle(c, 0.22);
+    g.fillCircle(cx, cy + 9 * s, 27 * s);
+    g.fillStyle(0x2a2a30, 1);
+    g.fillCircle(cx, cy + 9 * s, 22 * s);
+    g.fillRect(cx - 8 * s, cy - 24 * s, 16 * s, 18 * s);
+    g.fillStyle(c, 1);
+    g.fillCircle(cx, cy + 11 * s, 18 * s);
+    g.fillStyle(lighten(c, 0.4), 1);
+    g.fillCircle(cx, cy + 4 * s, 9 * s);
+    g.fillStyle(0x7a5532, 1);
+    g.fillRect(cx - 10 * s, cy - 32 * s, 20 * s, 9 * s);
+    g.fillStyle(0xffffff, 0.7);
+    g.fillCircle(cx - 8 * s, cy + 3 * s, 4 * s);
+  },
+  skull(g, cx, cy, c, s) {
+    const dark = 0x1a1410;
+    g.fillStyle(c, 0.2);
+    g.fillCircle(cx, cy - 4 * s, 29 * s);
+    g.fillStyle(c, 1);
+    g.fillCircle(cx, cy - 6 * s, 23 * s);
+    g.fillRoundedRect(cx - 14 * s, cy + 2 * s, 28 * s, 22 * s, 5 * s);
+    g.fillStyle(dark, 1);
+    g.fillCircle(cx - 9 * s, cy - 5 * s, 7 * s);
+    g.fillCircle(cx + 9 * s, cy - 5 * s, 7 * s);
+    g.fillTriangle(cx, cy + 3 * s, cx - 4 * s, cy + 10 * s, cx + 4 * s, cy + 10 * s);
+    g.fillStyle(0xff3a3a, 1);
+    g.fillCircle(cx - 9 * s, cy - 5 * s, 2.2 * s);
+    g.fillCircle(cx + 9 * s, cy - 5 * s, 2.2 * s);
+    g.lineStyle(2 * s, dark, 1);
+    for (const x of [-7, 0, 7]) g.lineBetween(cx + x * s, cy + 15 * s, cx + x * s, cy + 24 * s);
+  },
+};
+
+function drawBlock(scene: Phaser.Scene, key: string, type: BlockType, size: number) {
+  const c = BLOCK_COLORS[type];
+  const s = size / 104;
+  draw(scene, key, size, size, (g) => {
+    g.fillStyle(0x000000, 0.55);
+    g.fillRoundedRect(3 * s, 6 * s, size - 6 * s, size - 7 * s, 16 * s);
+    g.fillStyle(darken(c, 0.84), 1);
+    g.fillRoundedRect(3 * s, 2 * s, size - 6 * s, size - 7 * s, 16 * s);
+    g.fillStyle(darken(c, 0.74), 1);
+    g.fillRoundedRect(8 * s, 6 * s, size - 16 * s, size - 26 * s, 12 * s);
+    g.lineStyle(2 * s, darken(c, 0.35), 1);
+    g.strokeRoundedRect(3 * s, 2 * s, size - 6 * s, size - 7 * s, 16 * s);
+    glow(g, size / 2, size / 2, 26 * s, c, 5, 0.05);
+    ICONS[type](g, size / 2, size / 2, c, s);
+  });
+}
+
+// ───────────────────────── 주인공 부위 ─────────────────────────
+
+const SIL = COLORS.silhouette;
+const RIM = COLORS.rim;
+
+function drawHeroPart(scene: Phaser.Scene, key: string, part: string) {
+  switch (part) {
+    case 'legs': {
+      const back: Pt[] = [[20, 0], [34, 0], [32, 62], [36, 74], [14, 74], [20, 62]];
+      const front: Pt[] = [[38, 0], [52, 0], [54, 62], [62, 74], [38, 74], [40, 62]];
+      draw(scene, key, 70, 76, (g) => {
+        poly(g, back, darken(SIL, -0.2));
+        poly(g, front, SIL);
+        outline(g, [[52, 0], [54, 62], [62, 74]], RIM, 0.8);
+      });
+      break;
+    }
+    case 'torso': {
+      const body: Pt[] = [[22, 0], [68, 0], [78, 30], [74, 70], [86, 104], [4, 104], [16, 70], [12, 30]];
+      draw(scene, key, 90, 106, (g) => {
+        poly(g, body, SIL);
+        g.fillStyle(RIM, 0.35);
+        g.fillRect(16, 62, 58, 6);
+        outline(g, [[68, 0], [78, 30], [74, 70], [86, 104]], RIM, 0.9);
+      });
+      break;
+    }
+    case 'head': {
+      const hood: Pt[] = [[14, 22], [26, 4], [44, 8], [54, 28], [52, 50], [42, 64], [18, 64], [8, 48], [8, 30]];
+      draw(scene, key, 62, 66, (g) => {
+        poly(g, hood, SIL);
+        outline(g, [[44, 8], [54, 28], [52, 50], [42, 64]], RIM, 0.9);
+        poly(g, [[30, 26], [50, 30], [48, 48], [32, 46]], 0x020203);
+        glow(g, 38, 37, 4, 0x9fd8ff, 4, 0.18);
+        glow(g, 46, 37, 4, 0x9fd8ff, 4, 0.18);
+        g.fillStyle(0xe8f6ff, 1);
+        g.fillCircle(38, 37, 1.8);
+        g.fillCircle(46, 37, 1.8);
+      });
+      break;
+    }
+    case 'arm':
+      draw(scene, key, 24, 74, (g) => {
+        g.fillStyle(SIL, 1);
+        g.fillRoundedRect(4, 0, 16, 64, 8);
+        g.fillCircle(12, 64, 9);
+        g.lineStyle(2, RIM, 0.7);
+        g.lineBetween(19, 6, 19, 58);
+      });
+      break;
+  }
+}
+
+function drawWeapon(scene: Phaser.Scene, key: string, kind: string) {
+  if (kind === 'sword') {
+    draw(scene, key, 30, 140, (g) => {
+      poly(g, [[15, 0], [21, 10], [21, 96], [9, 96], [9, 10]], 0x1b1924);
+      g.lineStyle(2, 0xb8bdd6, 0.85);
+      g.lineBetween(19, 10, 19, 94);
+      g.lineStyle(1, 0x6d7290, 0.8);
+      g.lineBetween(15, 2, 15, 94);
+      g.fillStyle(0x2a2436, 1);
+      g.fillRect(2, 96, 26, 7);
+      g.fillStyle(SIL, 1);
+      g.fillRect(12, 103, 6, 21);
+      g.fillStyle(0x2a2436, 1);
+      g.fillCircle(15, 128, 5);
+    });
+  }
+}
+
+function drawOffhand(scene: Phaser.Scene, key: string, kind: string) {
+  if (kind === 'shield') {
+    const shape: Pt[] = [[4, 4], [60, 4], [60, 40], [32, 78], [4, 40]];
+    draw(scene, key, 64, 82, (g) => {
+      poly(g, shape, 0x14111c);
+      outline(g, shape, 0x6a5a88, 0.9, 3);
+      g.fillStyle(0x2a2236, 1);
+      g.fillCircle(32, 32, 9);
+      g.lineStyle(2, 0x6a5a88, 0.6);
+      g.lineBetween(32, 10, 32, 66);
+      g.lineBetween(10, 32, 54, 32);
+    });
+  }
+}
+
+// ───────────────────────── 몬스터 ─────────────────────────
+
+function drawMonster(scene: Phaser.Scene, key: string, kind: string) {
+  if (kind === 'ghoul') {
+    const torso: Pt[] = [[88, 160], [72, 118], [80, 84], [104, 66], [140, 68], [164, 92], [170, 128], [156, 158], [130, 170]];
+    const frontArm: Pt[] = [[92, 100], [66, 126], [44, 160], [30, 192], [44, 194], [58, 166], [82, 136], [106, 116]];
+    const backArm: Pt[] = [[150, 96], [172, 134], [166, 176], [176, 178], [186, 134], [164, 92]];
+    draw(scene, key, 230, 210, (g) => {
+      poly(g, backArm, 0x050407);
+      poly(g, [[104, 160], [96, 200], [84, 208], [110, 208], [118, 166]], SIL);
+      poly(g, [[140, 160], [150, 200], [142, 208], [166, 208], [160, 164]], 0x050407);
+      poly(g, torso, SIL);
+      for (const sp of [[[100, 70], [104, 50], [114, 68]], [[120, 66], [126, 42], [134, 68]], [[140, 70], [152, 48], [156, 78]]] as Pt[][]) {
+        poly(g, sp, SIL);
+      }
+      g.fillStyle(SIL, 1);
+      g.fillCircle(70, 86, 24);
+      poly(g, [[48, 90], [70, 114], [88, 98]], SIL);
+      poly(g, frontArm, SIL);
+      for (const cl of [[[30, 192], [16, 206], [36, 196]], [[38, 194], [30, 209], [46, 196]], [[44, 194], [46, 209], [52, 194]]] as Pt[][]) {
+        poly(g, cl, SIL);
+      }
+      outline(g, [[104, 66], [140, 68], [164, 92], [170, 128]], RIM, 0.6);
+      outline(g, [[56, 72], [72, 62], [88, 70]], RIM, 0.6);
+    });
+  }
+}
+
+function drawEyes(scene: Phaser.Scene, key: string, color = 0xd8ff6a) {
+  draw(scene, key, 44, 26, (g) => {
+    glow(g, 12, 13, 6, color, 5, 0.14);
+    glow(g, 30, 13, 6, color, 5, 0.14);
+    g.fillStyle(lighten(color, 0.7), 1);
+    g.fillCircle(12, 13, 2.6);
+    g.fillCircle(30, 13, 2.6);
+  });
+}
+
+// ───────────────────────── 배경 ─────────────────────────
+
+function drawGraveyard(scene: Phaser.Scene, key: string, L: Layout) {
+  const { W, H, groundY, battleTop } = L;
+  draw(scene, key, W, H, (g) => {
+    for (let y = 0; y < groundY; y += 4) {
+      g.fillStyle(lerpColor(0x050409, 0x2e1d40, Math.pow(y / groundY, 1.6)), 1);
+      g.fillRect(0, y, W, 4);
+    }
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle(0xffffff, Math.random() * 0.4 + 0.1);
+      g.fillCircle(Math.random() * W, battleTop + Math.random() * (groundY - battleTop) * 0.5, Math.random() * 1.2 + 0.3);
+    }
+    const mx = W * 0.68;
+    const my = battleTop + (groundY - battleTop) * 0.26;
+    glow(g, mx, my, 70, 0xbfb3e0, 8, 0.035);
+    g.fillStyle(COLORS.moon, 1);
+    g.fillCircle(mx, my, 40);
+    g.fillStyle(0xb8acd0, 0.35);
+    g.fillCircle(mx - 12, my - 8, 8);
+    g.fillCircle(mx + 10, my + 12, 6);
+    g.fillCircle(mx + 14, my - 14, 4);
+
+    const hills = (base: number, amp: number, freq: number, color: number) => {
+      const pts: { x: number; y: number }[] = [{ x: 0, y: H }];
+      for (let x = 0; x <= W; x += 12) pts.push({ x, y: base - Math.sin(x * freq) * amp - Math.sin(x * freq * 2.7 + 1) * amp * 0.4 });
+      pts.push({ x: W, y: H });
+      g.fillStyle(color, 1);
+      g.fillPoints(pts, true);
+    };
+    hills(groundY - 90, 22, 0.011, 0x1a1226);
+    hills(groundY - 45, 14, 0.019, 0x110c19);
+
+    // 죽은 나무
+    g.lineStyle(9, 0x0b0911, 1);
+    g.lineBetween(56, groundY, 70, groundY - 150);
+    g.lineStyle(5, 0x0b0911, 1);
+    g.lineBetween(68, groundY - 110, 120, groundY - 160);
+    g.lineBetween(66, groundY - 90, 20, groundY - 130);
+    g.lineStyle(3, 0x0b0911, 1);
+    g.lineBetween(100, groundY - 140, 108, groundY - 185);
+    g.lineBetween(70, groundY - 150, 60, groundY - 195);
+
+    // 비석과 십자가
+    const stone = 0x0c0a12;
+    for (const [x, w, h] of [[150, 26, 40], [300, 22, 32], [450, 30, 46], [640, 24, 36]] as const) {
+      g.fillStyle(stone, 1);
+      g.fillRoundedRect(x - w / 2, groundY - h, w, h + 4, { tl: w / 2, tr: w / 2, bl: 0, br: 0 });
+      g.lineStyle(1.5, RIM, 0.5);
+      g.lineBetween(x + w / 2 - 1, groundY - h + w / 2, x + w / 2 - 1, groundY);
+    }
+    for (const [x, h] of [[230, 56], [560, 64]] as const) {
+      g.fillStyle(stone, 1);
+      g.fillRect(x - 4, groundY - h, 8, h);
+      g.fillRect(x - 16, groundY - h + 14, 32, 7);
+    }
+
+    // 땅과 풀
+    g.fillStyle(0x0a0810, 1);
+    g.fillRect(0, groundY - 4, W, H - groundY + 4);
+    g.fillStyle(0x0a0810, 1);
+    for (let x = 0; x < W; x += 7) {
+      const h = 5 + ((x * 37) % 11);
+      g.fillTriangle(x, groundY - 2, x + 3, groundY - 2 - h, x + 6, groundY - 2);
+    }
+    // 아래쪽(보드 영역)은 더 어둡게
+    g.fillStyle(0x060509, 1);
+    g.fillRect(0, L.battleBottom, W, H - L.battleBottom);
+    g.lineStyle(2, 0x2a1f3a, 1);
+    g.lineBetween(0, L.battleBottom, W, L.battleBottom);
+  });
+}
+
+// ───────────────────────── 이펙트 ─────────────────────────
+
+function drawFx(scene: Phaser.Scene, key: string, kind: string, L: Layout) {
+  switch (kind) {
+    case 'fog':
+      draw(scene, key, 300, 110, (g) => {
+        for (let i = 0; i < 12; i++) {
+          g.fillStyle(0xffffff, 0.035);
+          g.fillEllipse(150, 55, 300 - i * 22, 110 - i * 8);
+        }
+      });
+      break;
+    case 'spark':
+      draw(scene, key, 24, 24, (g) => {
+        glow(g, 12, 12, 8, 0xffffff, 4, 0.25);
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(12, 12, 3);
+      });
+      break;
+    case 'shard':
+      draw(scene, key, 14, 14, (g) => {
+        g.fillStyle(0xffffff, 1);
+        g.fillTriangle(0, 14, 7, 0, 14, 10);
+      });
+      break;
+    case 'slash':
+      draw(scene, key, 200, 200, (g) => {
+        for (const [w, a] of [[18, 0.12], [10, 0.4], [4, 1]] as const) {
+          g.lineStyle(w, 0xffffff, a);
+          g.beginPath();
+          g.arc(100, 100, 80, -1.3, 1.3, false);
+          g.strokePath();
+        }
+      });
+      break;
+    case 'orb':
+      draw(scene, key, 64, 64, (g) => {
+        glow(g, 32, 32, 22, 0xffffff, 6, 0.12);
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(32, 32, 9);
+      });
+      break;
+    case 'ring':
+      draw(scene, key, 128, 128, (g) => {
+        g.lineStyle(14, 0xffffff, 0.15);
+        g.strokeCircle(64, 64, 54);
+        g.lineStyle(5, 0xffffff, 0.9);
+        g.strokeCircle(64, 64, 54);
+      });
+      break;
+    case 'select': {
+      const s = L.cell;
+      draw(scene, key, s, s, (g) => {
+        g.lineStyle(10, 0xffffff, 0.2);
+        g.strokeRoundedRect(5, 5, s - 10, s - 10, 16);
+        g.lineStyle(4, 0xffffff, 1);
+        g.strokeRoundedRect(5, 5, s - 10, s - 10, 16);
+      });
+      break;
+    }
+  }
+}
+
+/** fallback 이름(예: "block:sword")에 맞는 텍스처를 그린다 */
+export function generateProcedural(scene: Phaser.Scene, key: string, fallback: string, layout: Layout): void {
+  const [group, name] = fallback.split(':');
+  switch (group) {
+    case 'block':
+      return drawBlock(scene, key, name as BlockType, layout.cell - 6);
+    case 'hero':
+      return drawHeroPart(scene, key, name);
+    case 'weapon':
+      return drawWeapon(scene, key, name);
+    case 'offhand':
+      return drawOffhand(scene, key, name);
+    case 'monster':
+      return drawMonster(scene, key, name);
+    case 'eyes':
+      return drawEyes(scene, key);
+    case 'bg':
+      return drawGraveyard(scene, key, layout);
+    case 'fx':
+    case 'ui':
+      return drawFx(scene, key, name, layout);
+    default:
+      console.warn(`알 수 없는 fallback: ${fallback}`);
+  }
+}

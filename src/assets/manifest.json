@@ -1,0 +1,45 @@
+{
+  "_설명": "모든 이미지와 사운드 목록. file 경로에 실제 파일을 넣으면(src/assets/files/ 아래) 코드로 그린 임시 그래픽/사운드 대신 그 파일이 쓰인다.",
+  "images": {
+    "block_sword": { "file": "images/block_sword.png", "fallback": "block:sword" },
+    "block_magic": { "file": "images/block_magic.png", "fallback": "block:magic" },
+    "block_shield": { "file": "images/block_shield.png", "fallback": "block:shield" },
+    "block_potion": { "file": "images/block_potion.png", "fallback": "block:potion" },
+    "block_skull": { "file": "images/block_skull.png", "fallback": "block:skull" },
+    "block_select": { "file": "images/block_select.png", "fallback": "ui:select" },
+
+    "hero_head": { "file": "images/hero_head.png", "fallback": "hero:head" },
+    "hero_torso": { "file": "images/hero_torso.png", "fallback": "hero:torso" },
+    "hero_arm": { "file": "images/hero_arm.png", "fallback": "hero:arm" },
+    "hero_legs": { "file": "images/hero_legs.png", "fallback": "hero:legs" },
+    "weapon_sword": { "file": "images/weapon_sword.png", "fallback": "weapon:sword" },
+    "offhand_shield": { "file": "images/offhand_shield.png", "fallback": "offhand:shield" },
+
+    "monster_ghoul": { "file": "images/monster_ghoul.png", "fallback": "monster:ghoul" },
+    "monster_ghoul_eyes": { "file": "images/monster_ghoul_eyes.png", "fallback": "eyes:ghoul" },
+
+    "bg_ch1": { "file": "images/bg_ch1.png", "fallback": "bg:graveyard" },
+    "fog": { "file": "images/fog.png", "fallback": "fx:fog" },
+    "spark": { "file": "images/spark.png", "fallback": "fx:spark" },
+    "shard": { "file": "images/shard.png", "fallback": "fx:shard" },
+    "slash": { "file": "images/slash.png", "fallback": "fx:slash" },
+    "orb": { "file": "images/orb.png", "fallback": "fx:orb" },
+    "ring": { "file": "images/ring.png", "fallback": "fx:ring" }
+  },
+  "sounds": {
+    "sfx_swap": { "file": "sounds/swap.mp3", "fallback": "swap" },
+    "sfx_invalid": { "file": "sounds/invalid.mp3", "fallback": "invalid" },
+    "sfx_match": { "file": "sounds/match.mp3", "fallback": "match" },
+    "sfx_merge": { "file": "sounds/merge.mp3", "fallback": "merge" },
+    "sfx_slash": { "file": "sounds/slash.mp3", "fallback": "slash" },
+    "sfx_hit": { "file": "sounds/hit.mp3", "fallback": "hit" },
+    "sfx_magic": { "file": "sounds/magic.mp3", "fallback": "magic" },
+    "sfx_shield": { "file": "sounds/shield.mp3", "fallback": "shield" },
+    "sfx_heal": { "file": "sounds/heal.mp3", "fallback": "heal" },
+    "sfx_gauge": { "file": "sounds/gauge.mp3", "fallback": "gauge" },
+    "sfx_death": { "file": "sounds/death.mp3", "fallback": "death" },
+    "sfx_win": { "file": "sounds/win.mp3", "fallback": "win" },
+    "sfx_lose": { "file": "sounds/lose.mp3", "fallback": "lose" },
+    "bgm_battle": { "file": "sounds/bgm_battle.mp3", "fallback": "drone", "loop": true }
+  }
+}

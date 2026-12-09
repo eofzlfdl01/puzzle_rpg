@@ -1,0 +1,80 @@
+import Phaser from 'phaser';
+import { tween } from '../util';
+import type { ActorView } from './ActorView';
+
+/** 몬스터별 눈 위치 (몸 이미지의 발밑 가운데 기준) */
+const EYES: Record<string, { x: number; y: number }> = {
+  ghoul: { x: -50, y: -126 },
+};
+
+/** 실루엣 + 빛나는 눈 몬스터 (왼쪽을 봄) */
+export class MonsterView implements ActorView {
+  readonly container: Phaser.GameObjects.Container;
+  readonly homeX: number;
+  readonly topY: number;
+  readonly centerY: number;
+  private readonly body: Phaser.GameObjects.Image;
+  private readonly eyes: Phaser.GameObjects.Image;
+  private readonly rig: Phaser.GameObjects.Container;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    x: number,
+    groundY: number,
+    visual: string,
+    scale = 1.25,
+  ) {
+    this.homeX = x;
+    this.body = scene.add.image(0, 0, `monster_${visual}`).setOrigin(0.5, 1);
+    const eye = EYES[visual] ?? { x: -40, y: this.body.height * 0.6 * -1 };
+    this.eyes = scene.add.image(eye.x, eye.y, `monster_${visual}_eyes`).setBlendMode(Phaser.BlendModes.ADD);
+    this.rig = scene.add.container(0, 0, [this.body, this.eyes]);
+    this.container = scene.add.container(x, groundY, [this.rig]).setScale(scale);
+    this.topY = groundY - this.body.height * scale - 20;
+    this.centerY = groundY - this.body.height * 0.5 * scale;
+
+    scene.tweens.add({ targets: this.rig, scaleY: 1.03, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    scene.tweens.add({ targets: this.eyes, alpha: 0.55, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
+  private resetPose() {
+    this.scene.tweens.killTweensOf(this.container);
+    this.container.x = this.homeX;
+  }
+
+  async attack(kind: 'physical' | 'magic', targetX: number): Promise<void> {
+    this.resetPose();
+    if (kind === 'physical') {
+      await tween(this.scene, { targets: this.container, x: this.homeX + 24, duration: 160, ease: 'Quad.out' });
+      await tween(this.scene, { targets: this.container, x: targetX + 150, duration: 150, ease: 'Quad.in' });
+      this.scene.tweens.add({ targets: this.container, x: this.homeX, duration: 300, delay: 120, ease: 'Quad.out' });
+    } else {
+      await tween(this.scene, { targets: this.eyes, scale: 1.8, duration: 200, yoyo: true });
+    }
+  }
+
+  async guard(): Promise<void> {
+    this.body.setTint(0x5b9ae0);
+    await tween(this.scene, { targets: this.container, x: this.homeX + 10, duration: 120, yoyo: true });
+    this.body.clearTint();
+  }
+
+  async drink(): Promise<void> {
+    this.body.setTint(0x4fc26b);
+    await tween(this.scene, { targets: this.rig, scaleX: 1.05, duration: 150, yoyo: true });
+    this.body.clearTint();
+  }
+
+  hurt(): void {
+    this.body.setTintFill(0xffffff);
+    this.scene.time.delayedCall(80, () => this.body.clearTint());
+    this.scene.tweens.add({ targets: this.rig, x: 16, duration: 60, yoyo: true });
+  }
+
+  async die(): Promise<void> {
+    this.scene.tweens.killTweensOf([this.rig, this.eyes]);
+    this.body.setTint(0x2a1f3a);
+    void tween(this.scene, { targets: this.eyes, alpha: 0, duration: 400 });
+    await tween(this.scene, { targets: this.container, alpha: 0, y: this.container.y + 16, duration: 800, ease: 'Quad.in' });
+  }
+}

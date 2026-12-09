@@ -1,0 +1,250 @@
+import Phaser from 'phaser';
+import type { Board } from '../core/board/Board';
+import type { Fall, Spawn } from '../core/board/cascade';
+import type { MatchGroup } from '../core/board/match';
+import { isAdjacent, type Move } from '../core/board/moves';
+import { samePos, type Block, type Cell, type Pos } from '../core/types';
+import type { Fx } from './Fx';
+import type { Layout } from './layout';
+import { BLOCK_COLORS } from './theme';
+import { tween, wait } from './util';
+
+/** 퍼즐 보드 그리기 + 입력 (스와이프 또는 두 번 탭) */
+export class BoardView {
+  private readonly sprites = new Map<number, Phaser.GameObjects.Image>();
+  private readonly layer: Phaser.GameObjects.Container;
+  private readonly select: Phaser.GameObjects.Image;
+  private readonly pickMarks: Phaser.GameObjects.Image[];
+  private selected: Pos | null = null;
+  private dragStart: { pos: Pos; x: number; y: number } | null = null;
+  private resolver: ((m: Move) => void) | null = null;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly L: Layout,
+    private readonly fx: Fx,
+  ) {
+    const { boardX, boardY, cell, rows, cols } = L;
+    const w = cell * cols;
+    const h = cell * rows;
+    scene.add.rectangle(boardX - 8, boardY - 8, w + 16, h + 16, 0x0d0b13).setOrigin(0, 0).setStrokeStyle(2, 0x2c2140);
+    const grid = scene.add.graphics();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        grid.fillStyle((r + c) % 2 === 0 ? 0x14111c : 0x110e18, 1);
+        grid.fillRect(boardX + c * cell, boardY + r * cell, cell, cell);
+      }
+    }
+
+    this.layer = scene.add.container(0, 0);
+    const maskShape = scene.make.graphics({ x: 0, y: 0 }, false);
+    maskShape.fillStyle(0xffffff).fillRect(boardX, boardY, w, h);
+    this.layer.setMask(maskShape.createGeometryMask());
+
+    this.select = scene.add.image(0, 0, 'block_select').setVisible(false).setDepth(5).setTint(0xf0e0a0);
+    scene.tweens.add({ targets: this.select, alpha: 0.5, duration: 400, yoyo: true, repeat: -1 });
+    this.pickMarks = [0, 1].map(() => scene.add.image(0, 0, 'block_select').setVisible(false).setDepth(5).setTint(0xff4a4a));
+
+    scene.input.on('pointerdown', this.onDown, this);
+    scene.input.on('pointermove', this.onMove, this);
+    scene.input.on('pointerup', this.onUp, this);
+    scene.events.once('shutdown', () => {
+      scene.input.off('pointerdown', this.onDown, this);
+      scene.input.off('pointermove', this.onMove, this);
+      scene.input.off('pointerup', this.onUp, this);
+      this.resolver = null;
+    });
+  }
+
+  // ─────────── 좌표 ───────────
+
+  private xy(r: number, c: number) {
+    const { boardX, boardY, cell } = this.L;
+    return { x: boardX + c * cell + cell / 2, y: boardY + r * cell + cell / 2 };
+  }
+
+  private cellAt(x: number, y: number): Pos | null {
+    const { boardX, boardY, cell, rows, cols } = this.L;
+    const c = Math.floor((x - boardX) / cell);
+    const r = Math.floor((y - boardY) / cell);
+    return r >= 0 && r < rows && c >= 0 && c < cols ? { r, c } : null;
+  }
+
+  centerOf(p: Pos) {
+    return this.xy(p.r, p.c);
+  }
+
+  private makeSprite(block: Block, r: number, c: number): Phaser.GameObjects.Image {
+    const { x, y } = this.xy(r, c);
+    const img = this.scene.add.image(x, y, `block_${block.type}`);
+    img.setDisplaySize(this.L.cell - 6, this.L.cell - 6);
+    this.layer.add(img);
+    this.sprites.set(block.id, img);
+    return img;
+  }
+
+  build(board: Board): void {
+    this.rebuild(board.cells);
+  }
+
+  private rebuild(cells: Cell[][]): void {
+    for (const s of this.sprites.values()) s.destroy();
+    this.sprites.clear();
+    cells.forEach((row, r) => row.forEach((b, c) => b && this.makeSprite(b, r, c)));
+  }
+
+  private spriteAt(board: Board, p: Pos) {
+    const b = board.get(p);
+    return b ? this.sprites.get(b.id) : undefined;
+  }
+
+  // ─────────── 입력 ───────────
+
+  /** 로컬 플레이어의 수를 기다린다 */
+  waitForMove(): Promise<Move> {
+    return new Promise((resolve) => {
+      this.resolver = resolve;
+    });
+  }
+
+  cancelInput(): void {
+    this.resolver = null;
+    this.setSelected(null);
+  }
+
+  private setSelected(p: Pos | null) {
+    this.selected = p;
+    if (p) {
+      const { x, y } = this.xy(p.r, p.c);
+      this.select.setPosition(x, y).setVisible(true);
+    } else {
+      this.select.setVisible(false);
+    }
+  }
+
+  private submit(a: Pos, b: Pos) {
+    const resolve = this.resolver;
+    if (!resolve) return;
+    this.resolver = null;
+    this.setSelected(null);
+    this.dragStart = null;
+    resolve({ a, b });
+  }
+
+  private onDown(p: Phaser.Input.Pointer) {
+    if (!this.resolver) return;
+    const pos = this.cellAt(p.x, p.y);
+    this.dragStart = pos ? { pos, x: p.x, y: p.y } : null;
+  }
+
+  private onMove(p: Phaser.Input.Pointer) {
+    if (!this.resolver || !this.dragStart || !p.isDown) return;
+    const dx = p.x - this.dragStart.x;
+    const dy = p.y - this.dragStart.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < this.L.cell * 0.3) return;
+    const from = this.dragStart.pos;
+    const to = Math.abs(dx) > Math.abs(dy) ? { r: from.r, c: from.c + Math.sign(dx) } : { r: from.r + Math.sign(dy), c: from.c };
+    this.dragStart = null;
+    if (to.r < 0 || to.r >= this.L.rows || to.c < 0 || to.c >= this.L.cols) return;
+    this.submit(from, to);
+  }
+
+  private onUp(p: Phaser.Input.Pointer) {
+    if (!this.resolver || !this.dragStart) return;
+    this.dragStart = null;
+    const pos = this.cellAt(p.x, p.y);
+    if (!pos) return;
+    if (this.selected && isAdjacent(this.selected, pos)) this.submit(this.selected, pos);
+    else if (this.selected && samePos(this.selected, pos)) this.setSelected(null);
+    else this.setSelected(pos);
+  }
+
+  // ─────────── 연출 ───────────
+
+  /** ids: 교환 전 a 자리 블록, b 자리 블록 */
+  async animateSwap(m: Move, ids: [number, number]): Promise<void> {
+    const sa = this.sprites.get(ids[0]);
+    const sb = this.sprites.get(ids[1]);
+    const pa = this.xy(m.a.r, m.a.c);
+    const pb = this.xy(m.b.r, m.b.c);
+    await Promise.all([
+      sa && tween(this.scene, { targets: sa, x: pb.x, y: pb.y, duration: 150, ease: 'Quad.inOut' }),
+      sb && tween(this.scene, { targets: sb, x: pa.x, y: pa.y, duration: 150, ease: 'Quad.inOut' }),
+    ]);
+  }
+
+  /** 매치가 안 되는 교환: 갔다가 되돌아옴 (board는 교환 전 상태) */
+  async animateInvalid(board: Board, m: Move): Promise<void> {
+    const sa = this.spriteAt(board, m.a);
+    const sb = this.spriteAt(board, m.b);
+    if (!sa || !sb) return;
+    const pa = this.xy(m.a.r, m.a.c);
+    const pb = this.xy(m.b.r, m.b.c);
+    await Promise.all([
+      tween(this.scene, { targets: sa, x: pb.x, y: pb.y, duration: 120, yoyo: true, ease: 'Quad.inOut' }),
+      tween(this.scene, { targets: sb, x: pa.x, y: pa.y, duration: 120, yoyo: true, ease: 'Quad.inOut' }),
+    ]);
+  }
+
+  /** 매치된 블록이 번쩍이고 부서짐 */
+  clearGroup(group: MatchGroup & { ids: number[] }): void {
+    const color = BLOCK_COLORS[group.type];
+    group.ids.forEach((id, i) => {
+      const s = this.sprites.get(id);
+      if (!s) return;
+      this.sprites.delete(id);
+      const base = s.scaleX;
+      s.setTintFill(0xffffff);
+      this.scene.tweens.add({
+        targets: s,
+        scale: base * 1.2,
+        duration: 70,
+        yoyo: true,
+        onComplete: () => {
+          this.fx.burst(s.x, s.y, color, 7, 'shard', { speed: [120, 320], gravity: 900, life: 500 });
+          this.scene.tweens.add({ targets: s, scale: 0, alpha: 0, duration: 120, delay: i * 15, onComplete: () => s.destroy() });
+        },
+      });
+    });
+  }
+
+  async collapse(falls: Fall[], spawns: Spawn[]): Promise<void> {
+    const jobs: Promise<void>[] = [];
+    const dur = (rows: number) => 110 + rows * 55;
+    for (const f of falls) {
+      const s = this.sprites.get(f.id);
+      if (!s) continue;
+      const { y } = this.xy(f.toR, f.c);
+      jobs.push(tween(this.scene, { targets: s, y, duration: dur(f.toR - f.fromR), ease: 'Bounce.out' }));
+    }
+    for (const sp of spawns) {
+      const s = this.makeSprite(sp.block, sp.fromR, sp.c);
+      const { y } = this.xy(sp.r, sp.c);
+      jobs.push(tween(this.scene, { targets: s, y, duration: dur(sp.r - sp.fromR), ease: 'Bounce.out' }));
+    }
+    await Promise.all(jobs);
+  }
+
+  async reshuffle(cells: Cell[][]): Promise<void> {
+    const old = [...this.sprites.values()];
+    await tween(this.scene, { targets: old, scale: 0, alpha: 0, duration: 250 });
+    this.rebuild(cells);
+    const fresh = [...this.sprites.values()];
+    const scale = fresh[0]?.scaleX ?? 1;
+    fresh.forEach((s) => s.setScale(0));
+    await tween(this.scene, { targets: fresh, scale, duration: 300, ease: 'Back.out' });
+  }
+
+  /** 적이 블록을 고르는 모습 */
+  async showPick(m: Move, ms: number): Promise<void> {
+    const [a, b] = this.pickMarks;
+    const pa = this.xy(m.a.r, m.a.c);
+    const pb = this.xy(m.b.r, m.b.c);
+    a.setPosition(pa.x, pa.y).setVisible(true).setAlpha(1);
+    await wait(this.scene, ms * 0.55);
+    b.setPosition(pb.x, pb.y).setVisible(true).setAlpha(1);
+    await wait(this.scene, ms * 0.45);
+    a.setVisible(false);
+    b.setVisible(false);
+  }
+}

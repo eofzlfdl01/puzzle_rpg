@@ -1,0 +1,37 @@
+{
+  "sword": {
+    "name": "검",
+    "effect": "physical",
+    "target": { "side": "enemy", "pick": "first" },
+    "power": 1.0,
+    "tiers": ["베기", "강베기", "참격", "처형"]
+  },
+  "magic": {
+    "name": "마법",
+    "effect": "magic",
+    "target": { "side": "enemy", "pick": "first" },
+    "power": 1.0,
+    "tiers": ["저주탄", "암흑구", "공허 폭발", "심연의 종언"]
+  },
+  "shield": {
+    "name": "방패",
+    "effect": "shield",
+    "target": { "side": "ally", "pick": "self" },
+    "power": 1.0,
+    "tiers": ["막기", "굳건한 방어", "철벽", "불굴의 성채"]
+  },
+  "potion": {
+    "name": "물약",
+    "effect": "heal",
+    "target": { "side": "ally", "pick": "self" },
+    "power": 0.06,
+    "tiers": ["치유", "깊은 치유", "생명의 샘", "되살림의 성수"]
+  },
+  "skull": {
+    "name": "해골",
+    "effect": "gauge",
+    "target": { "side": "ally", "pick": "self" },
+    "power": 10,
+    "tiers": ["원한", "원념", "망령의 울음", "죽음의 부름"]
+  }
+}

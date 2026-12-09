@@ -1,0 +1,13 @@
+{
+  "name": "방랑자",
+  "stats": {
+    "maxHp": 160,
+    "atk": 22,
+    "mag": 20,
+    "def": 10,
+    "speed": 10,
+    "critChance": 0.05,
+    "critDamage": 1.5,
+    "lifesteal": 0
+  }
+}

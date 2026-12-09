@@ -1,0 +1,21 @@
+{
+  "ghoul": {
+    "name": "구울",
+    "role": "brawler",
+    "visual": "ghoul",
+    "stats": {
+      "maxHp": 100,
+      "atk": 24,
+      "mag": 6,
+      "def": 6,
+      "speed": 8,
+      "critChance": 0.05,
+      "critDamage": 1.5,
+      "lifesteal": 0
+    },
+    "ai": {
+      "mistakeChance": 0.4,
+      "topN": 4
+    }
+  }
+}

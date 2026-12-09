@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { chooseMove } from '../src/core/ai/ai';
+import { Board } from '../src/core/board/Board';
+import { findValidMoves, type Move } from '../src/core/board/moves';
+import { Battle } from '../src/core/combat/Battle';
+import { makeParticipant, type BaseStats } from '../src/core/combat/participant';
+
+const stats = (over: Partial<BaseStats> = {}): BaseStats => ({
+  maxHp: 100,
+  atk: 10,
+  mag: 10,
+  def: 0,
+  speed: 10,
+  critChance: 0,
+  critDamage: 1.5,
+  lifesteal: 0,
+  ...over,
+});
+
+function setup(seed = 1, hero: Partial<BaseStats> = {}, enemy: Partial<BaseStats> = {}) {
+  return new Battle({
+    seed,
+    participants: [
+      makeParticipant({ id: 'hero', name: '방랑자', team: 'player', stats: stats(hero), controller: 'local', visual: 'hero' }),
+      makeParticipant({ id: 'e1', name: '구울', team: 'enemy', stats: stats(enemy), controller: 'ai', visual: 'ghoul', ai: { mistakeChance: 0, topN: 1 } }),
+    ],
+  });
+}
+
+/** 테스트용: 보드를 원하는 모양으로 바꿈 */
+function setBoard(battle: Battle, lines: string[]) {
+  const b = Board.fromLetters(lines);
+  battle.board.cells = b.cells;
+}
+
+describe('선공', () => {
+  it('속도가 높은 쪽이 먼저', () => {
+    expect(setup(1, { speed: 5 }, { speed: 9 }).active.id).toBe('e1');
+  });
+  it('같으면 플레이어 먼저', () => {
+    expect(setup(1, { speed: 7 }, { speed: 7 }).active.id).toBe('hero');
+  });
+});
+
+describe('턴 진행', () => {
+  it('무효한 수는 null, 턴 유지', () => {
+    const battle = setup();
+    expect(battle.tryMove({ a: { r: 0, c: 0 }, b: { r: 5, c: 5 } })).toBeNull();
+    expect(battle.active.id).toBe('hero');
+  });
+
+  it('검 3개 매치 → 적에게 atk만큼 피해, 상대 턴으로', () => {
+    const battle = setup();
+    setBoard(battle, ['SSDSKP', 'PKMPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    battle.beginTurn();
+    const events = battle.tryMove({ a: { r: 0, c: 2 }, b: { r: 0, c: 3 } })!;
+    const action = events.find((e) => e.kind === 'action');
+    expect(action).toMatchObject({ entry: { type: 'sword', tier: 1 }, name: '베기' });
+    expect(battle.get('e1').hp).toBeLessThan(100);
+    expect(battle.active.id).toBe('e1');
+  });
+
+  it('4개 한 줄 → 추가 턴, 단 한 턴에 1번만', () => {
+    const battle = setup();
+    // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSS
+    const four = ['SSDSKP', 'PKSPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS'];
+    const move = { a: { r: 0, c: 2 }, b: { r: 1, c: 2 } };
+    setBoard(battle, four);
+    battle.beginTurn();
+    const ev1 = battle.tryMove(move)!;
+    expect(ev1).toContainEqual({ kind: 'extraTurn', actor: 'hero' });
+    expect(battle.active.id).toBe('hero');
+    expect(battle.isExtraTurn).toBe(true);
+
+    // 추가 턴에서 다시 조건을 만족해도 넘어감
+    setBoard(battle, four);
+    battle.beginTurn();
+    const ev2 = battle.tryMove(move)!;
+    expect(ev2.some((e) => e.kind === 'extraTurn')).toBe(false);
+    expect(battle.active.id).toBe('e1');
+  });
+
+  it('쉴드는 내 다음 턴 시작 때 사라짐', () => {
+    const battle = setup(1, { def: 10 });
+    setBoard(battle, ['DDSDKP', 'PKMPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    battle.beginTurn();
+    battle.tryMove({ a: { r: 0, c: 2 }, b: { r: 0, c: 3 } });
+    const hero = battle.get('hero');
+    expect(hero.shield).toBeGreaterThanOrEqual(10); // 방어 10 × 100%
+    battle.beginTurn(); // 적 턴
+    battle.skipTurn();
+    const ev = battle.beginTurn(); // 내 턴
+    expect(ev).toContainEqual({ kind: 'shieldExpired', target: 'hero' });
+    expect(hero.shield).toBe(0);
+  });
+
+  it('시간 초과 → 아무것도 안 하고 상대 턴', () => {
+    const battle = setup();
+    battle.beginTurn();
+    const ev = battle.skipTurn();
+    expect(ev[0]).toEqual({ kind: 'timeout', actor: 'hero' });
+    expect(battle.active.id).toBe('e1');
+  });
+
+  it('체력 0이 되면 승패 결정', () => {
+    const battle = setup(1, { atk: 1000 });
+    setBoard(battle, ['SSDSKP', 'PKMPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    battle.beginTurn();
+    const ev = battle.tryMove({ a: { r: 0, c: 2 }, b: { r: 0, c: 3 } })!;
+    expect(ev).toContainEqual({ kind: 'death', target: 'e1' });
+    expect(ev).toContainEqual({ kind: 'battleEnd', winner: 'player' });
+    expect(battle.winner).toBe('player');
+  });
+});
+
+describe('결정성 (멀티 대비)', () => {
+  it('같은 시드 + 같은 수 = 같은 결과', () => {
+    const play = () => {
+      const battle = setup(1234);
+      const log: string[] = [];
+      for (let i = 0; i < 20 && !battle.winner; i++) {
+        battle.beginTurn();
+        const move: Move = findValidMoves(battle.board)[0];
+        battle.tryMove(move);
+        log.push(battle.board.toLetters().join('') + battle.participants.map((p) => p.hp).join(','));
+      }
+      return log;
+    };
+    expect(play()).toEqual(play());
+  });
+});
+
+describe('AI', () => {
+  it('항상 유효한 수를 고름', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const battle = setup(seed);
+      const move = chooseMove(battle, battle.get('e1'), battle.aiRng)!;
+      expect(findValidMoves(battle.board)).toContainEqual(move);
+    }
+  });
+
+  it('실수 확률 0이면 가장 큰 피해를 주는 수를 고름', () => {
+    const battle = setup(1);
+    // 마법 3개(작은 피해) vs 검 4개 → 검을 골라야 함
+    setBoard(battle, ['SSDSSK', 'PKSPMD', 'KDPKDM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    const move = chooseMove(battle, battle.get('e1'), battle.aiRng)!;
+    expect([move.a, move.b]).toContainEqual({ r: 0, c: 2 });
+  });
+});
