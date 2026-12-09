@@ -70,7 +70,7 @@ const withoutNotes = <T>(obj: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_'))) as Record<string, T>;
 
 export const DEFAULT_CONFIG: GameConfig = {
-  balance: balanceJson as BalanceConfig,
+  balance: balanceJson as unknown as BalanceConfig,
   blocks: blocksJson as Record<BlockType, BlockDef>,
   ultimates: withoutNotes<UltimateDef>(ultimatesJson),
 };
