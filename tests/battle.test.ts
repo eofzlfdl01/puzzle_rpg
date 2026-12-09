@@ -20,7 +20,7 @@ const stats = (over: Partial<BaseStats> = {}): BaseStats => ({
 
 /** 추가 턴 기준을 테스트하기 쉬운 값(5개 덩어리 / 5매치)으로 고정한 설정 */
 const testConfig = structuredClone(DEFAULT_CONFIG);
-testConfig.balance.extraTurn = { minGroupSize: 5, minMatchesPerTurn: 5, maxPerTurn: 1 };
+testConfig.balance.extraTurn = { shapes: ['line5', 'L5', 'T5'], minMatchesPerTurn: 5, maxPerTurn: 1 };
 
 function setup(seed = 1, hero: Partial<BaseStats> = {}, enemy: Partial<BaseStats> = {}) {
   return new Battle({
@@ -75,7 +75,7 @@ describe('턴 진행', () => {
     const groups = ev.flatMap((e) => (e.kind === 'cascade' ? e.groups : []));
     expect(groups[0].group.cells).toHaveLength(4);
     // 연쇄로 우연히 5매치 이상이 되거나 5개 덩어리가 생긴 경우가 아니면 추가 턴 없음
-    const lucky = groups.length >= 5 || groups.some((g) => g.group.cells.length >= 5);
+    const lucky = groups.length >= 5 || groups.some((g) => ['line5', 'L5', 'T5'].includes(g.group.shape));
     expect(ev.some((e) => e.kind === 'extraTurn')).toBe(lucky);
   });
 

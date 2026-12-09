@@ -70,6 +70,20 @@ describe('정해진 모양 (ㅁ ㄱ ㄴ ㅗ, 최대 5개)', () => {
     expect(findMatches(b)[0].cells).toHaveLength(5);
   });
 
+  it('ㅁ에 하나가 더 붙으면 5개가 같이 터짐 (어느 쪽이든)', () => {
+    for (const lines of [
+      ['SSD', 'SSP', 'SKD'], // 아래 왼쪽
+      ['SSS', 'SSP', 'DKD'], // 위 오른쪽
+      ['DSS', 'PSS', 'KDS'], // 아래 오른쪽
+      ['DSD', 'PSS', 'KSS'], // 위
+      ['DPD', 'SSD', 'SSS'], // 아래 오른쪽 옆
+    ]) {
+      const m = findMatches(Board.fromLetters(lines));
+      expect(m).toHaveLength(1);
+      expect(m[0].cells).toHaveLength(5);
+    }
+  });
+
   it('ㄹ자는 안 터짐', () => {
     const b = Board.fromLetters(['SSD', 'PSS', 'DPK']);
     expect(findMatches(b)).toHaveLength(0);

@@ -29,6 +29,8 @@ export interface BattleSetup {
 interface TurnContext {
   matchCount: number;
   biggest: number;
+  /** 추가 턴을 주는 모양을 맞췄는가 */
+  bigShape: boolean;
   squares: number;
   hasMagic: boolean;
   secondsLeft: number;
@@ -268,8 +270,7 @@ export class Battle {
     const { events: ev, ctx } = this.resolveAndExecute(actor, [move.a, move.b], opts.secondsLeft ?? 0);
     events.push(...ev);
 
-    const et = this.cfg.balance.extraTurn;
-    const earned = ctx.biggest >= et.minGroupSize || ctx.matchCount >= this.extraTurnMatchesFor(actor);
+    const earned = ctx.bigShape || ctx.matchCount >= this.extraTurnMatchesFor(actor);
     events.push(...this.endTurn(earned));
     return events;
   }
@@ -279,13 +280,15 @@ export class Battle {
     const events: BattleEvent[] = [];
     const steps = resolveCascades(this.board, this.refill, priority, this.rule);
     const chain: ChainEntry[] = [];
-    const ctx: TurnContext = { matchCount: 0, biggest: 0, squares: 0, hasMagic: false, secondsLeft, isExtra: this.isExtraTurn };
+    const ctx: TurnContext = { matchCount: 0, biggest: 0, bigShape: false, squares: 0, hasMagic: false, secondsLeft, isExtra: this.isExtraTurn };
+    const extraShapes = this.cfg.balance.extraTurn.shapes;
     for (const step of steps) {
       const groups: CascadeGroupInfo[] = step.groups.map((group) => {
         const merges = pushToChain(chain, group.type, this.maxTier);
         ctx.matchCount++;
         ctx.biggest = Math.max(ctx.biggest, group.cells.length);
-        if (group.shape === 'square') ctx.squares++;
+        if (extraShapes.includes(group.shape)) ctx.bigShape = true;
+        if (group.shape === 'square' || group.shape === 'P5') ctx.squares++;
         if (group.type === 'magic') ctx.hasMagic = true;
         return { group, merges, chain: chain.map((e) => ({ ...e })) };
       });

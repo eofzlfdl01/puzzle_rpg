@@ -48,8 +48,8 @@ export interface BalanceConfig {
   chain: { multipliers: number[] };
   damage: DamageConfig & { magicDefenseIgnore: number };
   gauge: { max: number };
-  /** 한 덩어리가 minGroupSize개 이상이거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
-  extraTurn: { minGroupSize: number; minMatchesPerTurn: number; maxPerTurn: number };
+  /** shapes 중 하나를 맞추거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
+  extraTurn: { shapes: string[]; minMatchesPerTurn: number; maxPerTurn: number };
   timer: { baseSeconds: number; heartbeatSeconds: number };
   items: { statGrowth: number; affixCount: Record<'normal' | 'rare' | 'unique' | 'set', [number, number]>; bagSize: number };
   stage: { fullHealOnStageStart: boolean; deathGoldLossRate: number; keepItemsOnDeath: boolean };

@@ -10,6 +10,9 @@ import type { Board } from './Board';
  *          ■■         ■■■            ■            ■            ■
  *                     (ㄴ·ㄱ)         (ㅗ·ㅜ)          ■■■          ■
  *                                                (큰 ㄴ·ㄱ)      (큰 ㅗ·ㅜ)
+ *   P5 ■■
+ *      ■■   (ㅁ + 어디든 하나)
+ *      ■
  * 회전·뒤집기 모두 포함.
  */
 export interface MatchRule {
@@ -27,6 +30,8 @@ const BASE_SHAPES: Record<string, Shape> = {
   T4: [[0, 0], [0, 1], [0, 2], [1, 1]],
   L5: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]],
   T5: [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1]],
+  // ㅁ + 어느 쪽이든 하나 더 (회전·뒤집기로 8가지 위치 모두)
+  P5: [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0]],
 };
 
 export const ALL_SHAPES = Object.keys(BASE_SHAPES);

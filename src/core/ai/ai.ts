@@ -26,16 +26,16 @@ export function evaluateMoves(battle: Battle, actor: Participant): ScoredMove[] 
       const steps = resolveCascades(b, null, [move.a, move.b], battle.rule);
       const chain: ChainEntry[] = [];
       let count = 0;
-      let biggest = 0;
+      let bigShape = false;
       for (const step of steps) {
         for (const g of step.groups) {
           pushToChain(chain, g.type, battle.maxTier);
           count++;
-          biggest = Math.max(biggest, g.cells.length);
+          if (et.shapes.includes(g.shape)) bigShape = true;
         }
       }
       let score = scoreChain(battle, actor, chain);
-      if (biggest >= et.minGroupSize || count >= et.minMatchesPerTurn) score += battle.cfg.balance.ai.extraTurnValue;
+      if (bigShape || count >= battle.extraTurnMatchesFor(actor)) score += battle.cfg.balance.ai.extraTurnValue;
       return { move, score, chain };
     })
     .sort((x, y) => y.score - x.score);
