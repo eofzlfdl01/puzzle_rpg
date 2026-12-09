@@ -1,12 +1,12 @@
 import type { Board } from '../board/Board';
 import { resolveCascades } from '../board/cascade';
 import { createInitialBoard, shuffleBoard } from '../board/generate';
-import type { MatchRule } from '../board/match';
+import { hasMatchAt, type MatchRule } from '../board/match';
 import { findValidMoves, isValidMove, type Move } from '../board/moves';
 import { pushToChain, type ChainEntry } from '../chain';
 import { DEFAULT_CONFIG, type GameConfig } from '../config';
 import { Rng } from '../rng';
-import { BLOCK_TYPES, type Team } from '../types';
+import { BLOCK_TYPES, type Block, type BlockType, type Team } from '../types';
 import { absorbWithShield, mitigate } from './damage';
 import { baseAmount, selectTargets } from './effects';
 import type { BattleEvent, CascadeGroupInfo, EffectResult } from './events';
@@ -104,8 +104,7 @@ export class Battle {
     this.board.swap(move.a, move.b);
     events.push({ kind: 'swap', move, ids });
 
-    const refill = (b: Board) => b.newBlock(this.boardRng.pick(BLOCK_TYPES));
-    const steps = resolveCascades(this.board, refill, [move.a, move.b], this.rule);
+    const steps = resolveCascades(this.board, this.refill, [move.a, move.b], this.rule);
     const chain: ChainEntry[] = [];
     let matchCount = 0;
     let biggest = 0;
@@ -127,6 +126,23 @@ export class Battle {
     events.push(...this.endTurn(earned));
     return events;
   }
+
+  /**
+   * 새로 떨어지는 블록. refillAvoidMatch 확률로 "놓자마자 터지는 종류"를 피한다.
+   * 완전 무작위면 4개 덩어리 규칙에서 연쇄가 끝없이 이어지기 때문.
+   */
+  private readonly refill = (b: Board, r: number, c: number): Block => {
+    let types: readonly BlockType[] = BLOCK_TYPES;
+    if (this.boardRng.chance(this.cfg.balance.board.refillAvoidMatch)) {
+      const safe = BLOCK_TYPES.filter((t) => {
+        b.cells[r][c] = { id: 0, type: t };
+        return !hasMatchAt(b, { r, c }, this.rule);
+      });
+      b.cells[r][c] = null;
+      if (safe.length) types = safe;
+    }
+    return b.newBlock(this.boardRng.pick(types));
+  };
 
   /** 제한 시간 초과 등으로 아무것도 못 하고 넘어감 */
   skipTurn(): BattleEvent[] {

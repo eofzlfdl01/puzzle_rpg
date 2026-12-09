@@ -4,6 +4,7 @@ import { Board } from '../src/core/board/Board';
 import { findValidMoves, type Move } from '../src/core/board/moves';
 import { Battle } from '../src/core/combat/Battle';
 import { makeParticipant, type BaseStats } from '../src/core/combat/participant';
+import { DEFAULT_CONFIG } from '../src/core/config';
 
 const stats = (over: Partial<BaseStats> = {}): BaseStats => ({
   maxHp: 100,
@@ -17,9 +18,14 @@ const stats = (over: Partial<BaseStats> = {}): BaseStats => ({
   ...over,
 });
 
+/** 추가 턴 기준을 테스트하기 쉬운 값(5개 덩어리 / 5매치)으로 고정한 설정 */
+const testConfig = structuredClone(DEFAULT_CONFIG);
+testConfig.balance.extraTurn = { minGroupSize: 5, minMatchesPerTurn: 5, maxPerTurn: 1 };
+
 function setup(seed = 1, hero: Partial<BaseStats> = {}, enemy: Partial<BaseStats> = {}) {
   return new Battle({
     seed,
+    config: testConfig,
     participants: [
       makeParticipant({ id: 'hero', name: '방랑자', team: 'player', stats: stats(hero), controller: 'local', visual: 'hero' }),
       makeParticipant({ id: 'e1', name: '구울', team: 'enemy', stats: stats(enemy), controller: 'ai', visual: 'ghoul', ai: { mistakeChance: 0, topN: 1 } }),
@@ -60,7 +66,7 @@ describe('턴 진행', () => {
     expect(battle.active.id).toBe('e1');
   });
 
-  it('4개 덩어리는 추가 턴 아님', () => {
+  it('4개 덩어리는 추가 턴 아님 (기준 5개)', () => {
     const battle = setup();
     // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSS (4개)
     setBoard(battle, ['SSDSKP', 'PKSPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
@@ -73,7 +79,7 @@ describe('턴 진행', () => {
     expect(ev.some((e) => e.kind === 'extraTurn')).toBe(lucky);
   });
 
-  it('5개 덩어리 → 추가 턴, 단 한 턴에 1번만', () => {
+  it('기준 이상 덩어리 → 추가 턴, 단 한 턴에 1번만', () => {
     const battle = setup();
     // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSSS
     const four = ['SSDSSP', 'PKSPMD', 'KDPKDM', 'MPKDPK', 'DKMSMD', 'PMDKPS'];

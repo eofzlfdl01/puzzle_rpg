@@ -1,7 +1,8 @@
 {
   "board": {
     "rows": 6,
-    "cols": 6
+    "cols": 6,
+    "refillAvoidMatch": 0.85
   },
   "match": {
     "minLine": 3,
@@ -19,8 +20,8 @@
     "max": 100
   },
   "extraTurn": {
-    "minGroupSize": 5,
-    "minMatchesPerTurn": 5,
+    "minGroupSize": 7,
+    "minMatchesPerTurn": 8,
     "maxPerTurn": 1
   },
   "ai": {

@@ -28,7 +28,7 @@ export interface CascadeStep {
 }
 
 /** 새 블록 생성기. null이면 빈칸으로 둠 (AI 시뮬레이션: 무엇이 떨어질지 모른다고 가정) */
-export type Refill = ((board: Board) => Block) | null;
+export type Refill = ((board: Board, r: number, c: number) => Block) | null;
 
 /** 빈칸 위의 블록을 아래로 떨어뜨리고, 위쪽 빈칸을 채운다 */
 export function collapse(board: Board, refill: Refill): { falls: Fall[]; spawns: Spawn[] } {
@@ -48,7 +48,7 @@ export function collapse(board: Board, refill: Refill): { falls: Fall[]; spawns:
     }
     const empty = write + 1;
     for (let r = write; r >= 0; r--) {
-      const block = refill ? refill(board) : null;
+      const block = refill ? refill(board, r, c) : null;
       board.cells[r][c] = block;
       if (block) spawns.push({ block, r, c, fromR: r - empty });
     }
