@@ -4,6 +4,7 @@ import { GAME_WIDTH, computeGameHeight } from './view/layout';
 import { BattleScene } from './view/scenes/BattleScene';
 import { BootScene } from './view/scenes/BootScene';
 import { InventoryScene } from './view/scenes/InventoryScene';
+import { CampScene } from './view/scenes/CampScene';
 import { MapScene } from './view/scenes/MapScene';
 import { TitleScene } from './view/scenes/TitleScene';
 
@@ -21,7 +22,7 @@ function start() {
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     input: { activePointers: 2 },
-    scene: [BootScene, TitleScene, MapScene, InventoryScene, BattleScene],
+    scene: [BootScene, TitleScene, MapScene, InventoryScene, CampScene, BattleScene],
   });
 
   // 개발 중 브라우저 콘솔에서 상태를 살펴보기 위함

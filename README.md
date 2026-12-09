@@ -45,6 +45,8 @@ $env:VITE_SIM=1; npx vitest run tests/balance.sim.test.ts --silent=false
 - `ultimates.json` — 필살기 효과 (목걸이 6종 포함)
 - `chapters/ch1.json` — 1챕터 10스테이지 (몬스터 연전, 능력치 배율, 아이템 레벨, 제한 시간, 보스, 정예 확률)
 - `loot.json` — 드랍 확률, 등급 비중, 골드, 정예·보스 보상 (주문서)
+- `enhance.json` — 강화 확률표(성공/하락/파괴), 비용, 강화당 능력치 증가, 파괴 시 반환, 아우라 단계
+- `shop.json` — 판매·분해 가격, 상점 가격, 물약, 야영지·비밀상점 목록, 비밀상점 확률, 가방 확장
 - `items/bases.json` — 아이템 기본형 (부위, 무기 종류, 기본 능력치)
 - `items/affixes.json` — 랜덤 옵션 40종 (범위, 붙는 부위, 나올 확률)
 - `items/uniques.json`, `items/sets.json` — 유니크 고유 효과, 세트 효과

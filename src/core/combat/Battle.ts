@@ -180,6 +180,23 @@ export class Battle {
 
   // ───────────────────────── 필살기 ─────────────────────────
 
+  private potionTurn = -1;
+
+  /** 물약은 내 턴에 한 번, 체력이 깎였을 때만 (개수는 바깥에서 관리) */
+  canUsePotion(p: Participant = this.active): boolean {
+    return !this.winner && p.id === this.active.id && this.potionTurn !== this.turn && p.hp < p.stats.maxHp;
+  }
+
+  /** 회복 물약 (턴을 소모하지 않음) */
+  usePotion(healPct: number): BattleEvent[] | null {
+    const actor = this.active;
+    if (!this.canUsePotion(actor)) return null;
+    this.potionTurn = this.turn;
+    const heal = Math.min(Math.round(actor.stats.maxHp * healPct), actor.stats.maxHp - actor.hp);
+    actor.hp += heal;
+    return [{ kind: 'potion', actor: actor.id, result: { kind: 'heal', target: actor.id, amount: heal, hp: actor.hp } }];
+  }
+
   /** 필살기 (게이지가 가득 찼을 때, 턴을 소모하지 않음). 쓸 수 없으면 null */
   useUltimate(): BattleEvent[] | null {
     const actor = this.active;

@@ -130,6 +130,32 @@ export const SYNTHS: Record<string, Synth> = {
     noiseHit(ctx, out, 'highpass', 2000, 6000, 0.15, 0.4);
     tone(ctx, out, 'sine', 220, 110, 0.12, 0.5);
   },
+  // 강화: 모루에 망치 (쇳소리)
+  hammer: (ctx, out) => {
+    const t = ctx.currentTime;
+    noiseHit(ctx, out, 'bandpass', 3000, 1500, 0.4, 0.08);
+    bell(ctx, out, 880, 0.18, 0.6, t);
+    tone(ctx, out, 'sine', 140, 60, 0.4, 0.12, t);
+  },
+  enhanceSuccess: (ctx, out) => {
+    const t = ctx.currentTime;
+    [523, 659, 784, 1046].forEach((f, i) => bell(ctx, out, f, 0.12, 1.4, t + i * 0.09));
+  },
+  enhanceFail: (ctx, out) => {
+    const t = ctx.currentTime;
+    tone(ctx, out, 'triangle', 220, 160, 0.15, 0.6, t);
+    tone(ctx, out, 'triangle', 196, 140, 0.12, 0.8, t + 0.15);
+  },
+  shatter: (ctx, out) => {
+    noiseHit(ctx, out, 'highpass', 6000, 1500, 0.5, 0.6);
+    noiseHit(ctx, out, 'bandpass', 2500, 400, 0.3, 0.9);
+    tone(ctx, out, 'sawtooth', 300, 40, 0.15, 0.9);
+  },
+  coin: (ctx, out) => {
+    const t = ctx.currentTime;
+    tone(ctx, out, 'square', 1320, 1320, 0.06, 0.06, t);
+    tone(ctx, out, 'square', 1760, 1760, 0.06, 0.12, t + 0.06);
+  },
   death: (ctx, out) => {
     tone(ctx, out, 'sawtooth', 220, 40, 0.15, 0.8);
     noiseHit(ctx, out, 'lowpass', 800, 100, 0.25, 0.6);

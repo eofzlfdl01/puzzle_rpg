@@ -89,7 +89,7 @@ export interface LootTable {
 }
 
 /** 강화 재료 (5단계에서 사용) */
-export const MATERIALS = { enhance: '강화 주문서', protect: '파괴 방지 주문서', downProtect: '하락 방지 주문서' } as const;
+export const MATERIALS = { enhance: '강화 주문서', protect: '파괴 방지 주문서', downProtect: '하락 방지 주문서', shard: '마력 조각' } as const;
 export type MaterialKey = keyof typeof MATERIALS;
 
 export interface BossLoot extends Partial<LootTable> {

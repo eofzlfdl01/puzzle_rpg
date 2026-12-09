@@ -56,6 +56,11 @@
     "icon_pendant_clock": { "file": "images/icon_pendant_clock.png", "fallback": "icon:pendant_clock" },
     "icon_pendant_eye": { "file": "images/icon_pendant_eye.png", "fallback": "icon:pendant_eye" },
     "icon_pendant_chain": { "file": "images/icon_pendant_chain.png", "fallback": "icon:pendant_chain" },
+    "icon_mat_enhance": { "file": "images/icon_mat_enhance.png", "fallback": "icon:mat_enhance" },
+    "icon_mat_protect": { "file": "images/icon_mat_protect.png", "fallback": "icon:mat_protect" },
+    "icon_mat_downProtect": { "file": "images/icon_mat_downProtect.png", "fallback": "icon:mat_downProtect" },
+    "icon_mat_shard": { "file": "images/icon_mat_shard.png", "fallback": "icon:mat_shard" },
+    "icon_anvil": { "file": "images/icon_anvil.png", "fallback": "icon:anvil" },
 
     "monster_ghoul": { "file": "images/monster_ghoul.png", "fallback": "monster:ghoul" },
     "monster_ghoul_eyes": { "file": "images/monster_ghoul_eyes.png", "fallback": "eyes:ghoul" },
@@ -93,6 +98,11 @@
     "sfx_execute": { "file": "sounds/execute.mp3", "fallback": "execute" },
     "sfx_enter": { "file": "sounds/enter.mp3", "fallback": "enter" },
     "sfx_timeout": { "file": "sounds/timeout.mp3", "fallback": "timeout" },
+    "sfx_hammer": { "file": "sounds/hammer.mp3", "fallback": "hammer" },
+    "sfx_enhance_success": { "file": "sounds/enhance_success.mp3", "fallback": "enhanceSuccess" },
+    "sfx_enhance_fail": { "file": "sounds/enhance_fail.mp3", "fallback": "enhanceFail" },
+    "sfx_shatter": { "file": "sounds/shatter.mp3", "fallback": "shatter" },
+    "sfx_coin": { "file": "sounds/coin.mp3", "fallback": "coin" },
     "sfx_win": { "file": "sounds/win.mp3", "fallback": "win" },
     "sfx_lose": { "file": "sounds/lose.mp3", "fallback": "lose" },
     "bgm_battle": { "file": "sounds/bgm_battle.mp3", "fallback": "drone", "loop": true }

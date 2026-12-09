@@ -18,7 +18,8 @@ import { Fx } from '../Fx';
 import { HudView } from '../HudView';
 import type { Layout } from '../layout';
 import { BLOCK_COLORS, COLORS, FONT, FONT_SERIF, hex } from '../theme';
-import { UltimateButton } from '../UltimateButton';
+import { PotionButton, UltimateButton } from '../UltimateButton';
+import { SHOP, secretStock } from '../../core/economy';
 import { playUltimateCutIn } from '../UltimateCutIn';
 import { wait } from '../util';
 import { Rng } from '../../core/rng';
@@ -38,6 +39,7 @@ export class BattleScene extends Phaser.Scene {
   private hud!: HudView;
   private candle!: CandleView;
   private ultButton!: UltimateButton;
+  private potionButton!: PotionButton;
   private readonly actors = new Map<string, ActorView>();
   private localSource!: ActionSource;
   private aiSource!: ActionSource;
@@ -129,6 +131,8 @@ export class BattleScene extends Phaser.Scene {
     this.candle = new CandleView(this, L, balance.timer.heartbeatSeconds);
     this.candle.setUnlimited(!this.encounter.timeLimit);
     this.ultButton = new UltimateButton(this, L);
+    this.potionButton = new PotionButton(this, L);
+    this.potionButton.setCount(state.save.potions);
 
     // TODO(멀티): 참가자마다 controller 종류에 따라 Local / Ai / Remote 소스를 붙인다
     this.localSource = new LocalSource(() => this.waitLocalAction());
@@ -182,6 +186,15 @@ export class BattleScene extends Phaser.Scene {
           this.refreshIntent();
           continue; // 필살기는 턴을 소모하지 않음
         }
+        if (action.kind === 'potion') {
+          const ev = this.battle.usePotion(SHOP.potion.healPct);
+          if (ev) {
+            state.save.potions--;
+            state.persist();
+            await this.play(ev);
+          }
+          continue; // 물약도 턴을 소모하지 않음
+        }
         if (action.kind === 'pass') {
           await this.play(this.battle.skipTurn());
           break;
@@ -234,6 +247,7 @@ export class BattleScene extends Phaser.Scene {
         done = true;
         this.candle.pause();
         this.ultButton.hide();
+        this.potionButton.setEnabled(false);
         this.boardView.cancelInput();
         resolve(a);
       };
@@ -241,6 +255,10 @@ export class BattleScene extends Phaser.Scene {
       const hero = this.battle.active;
       if (this.battle.canUseUltimate(hero)) {
         this.ultButton.show(this.battle.ultimateOf(hero).name, () => finish({ kind: 'ultimate' }));
+      }
+      this.potionButton.setCount(state.save.potions);
+      if (state.save.potions > 0 && this.battle.canUsePotion(hero)) {
+        this.potionButton.setEnabled(true, () => finish({ kind: 'potion' }));
       }
       if (this.encounter.timeLimit) {
         this.candle.run(
@@ -357,6 +375,16 @@ export class BattleScene extends Phaser.Scene {
       case 'bonus':
         await this.playBonus(e);
         break;
+      case 'potion': {
+        const view = this.actors.get(e.actor)!;
+        audio.play('sfx_heal');
+        this.fx.rising(view.homeX, view.centerY, 0x4fc26b, 30);
+        await view.drink();
+        this.applyResult(e.result, { type: 'potion', tier: 2 });
+        this.potionButton.setCount(state.save.potions);
+        await wait(this, 300);
+        break;
+      }
       case 'status': {
         const view = this.actors.get(e.target);
         const label = { stun: '기절!', weaken: `약화 -${Math.round(e.value * 100)}%`, reflect: '반사 준비' }[e.status];
@@ -669,6 +697,12 @@ export class BattleScene extends Phaser.Scene {
         if (this.stageNo === ch.campAfter) lines.push('야영지가 지도에 나타났습니다');
         if (this.stageNo === ch.stages.length) lines.push(`${ch.id}장 완료!  (다음 장은 6단계에서)`);
         else lines.push(`${ch.id}-${this.stageNo + 1} 스테이지가 열렸습니다`);
+      }
+      // 낮은 확률로 비밀상점 (떠나면 사라짐)
+      if (!state.save.secretShop && Math.random() < SHOP.secretChance) {
+        const rng = new Rng((Math.random() * 2 ** 31) >>> 0);
+        state.save.secretShop = { chapter: this.chapterNo, stock: secretStock(rng, this.encounter.ilvl, this.chapterNo, this.battle.cfg.balance.items) };
+        lines.push('✦ 지도에 비밀상점이 나타났습니다! ✦');
       }
     } else {
       const lost = Math.min(state.save.gold, Math.floor(this.goldEarned * stageCfg.deathGoldLossRate));

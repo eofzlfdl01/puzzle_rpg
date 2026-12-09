@@ -184,7 +184,7 @@ describe('드랍: 굴리기 → 획득자 → 지급', () => {
 
   it('가방이 꽉 차면 넣지 않고 선택을 요구, 버리고 넣기 가능', () => {
     const v = inv([item('bone_ring')], 1);
-    const wallet = { gold: 0, materials: { enhance: 0, protect: 0, downProtect: 0 } };
+    const wallet = { gold: 0, materials: { enhance: 0, protect: 0, downProtect: 0, shard: 0 } };
     const newItem = item('rusty_sword');
     expect(grant(v, wallet, { item: newItem, gold: 10, materials: { enhance: 2 }, source: '구울' })).toEqual({ kind: 'bagFull' });
     expect(wallet.materials.enhance).toBe(2);

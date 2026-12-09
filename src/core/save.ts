@@ -1,3 +1,4 @@
+import type { ShopEntry } from './economy';
 import type { MaterialKey } from './items/defs';
 import { starterEquipment, type Inventory } from './items/equip';
 
@@ -13,13 +14,17 @@ export interface SaveData {
     /** 클리어한 스테이지 ("1-3") */
     cleared: string[];
   };
+  /** 전투에 들고 가는 회복 물약 */
+  potions: number;
+  /** 스테이지 클리어 때 가끔 나타나는 비밀상점 (떠나면 사라짐) */
+  secretShop: { chapter: number; stock: ShopEntry[] } | null;
   /** 드랍·전투용 시드를 이어서 만들기 위한 카운터 */
   seedCounter: number;
 }
 
 export const SAVE_KEY = 'shadow-oath-save';
 
-const emptyMaterials = (): Record<MaterialKey, number> => ({ enhance: 0, protect: 0, downProtect: 0 });
+const emptyMaterials = (): Record<MaterialKey, number> => ({ enhance: 0, protect: 0, downProtect: 0, shard: 0 });
 
 export function newSave(bagSize: number): SaveData {
   return {
@@ -28,6 +33,8 @@ export function newSave(bagSize: number): SaveData {
     materials: emptyMaterials(),
     inventory: { equipment: starterEquipment(), bag: [], bagSize },
     progress: { cleared: [] },
+    potions: 2,
+    secretShop: null,
     seedCounter: 1,
   };
 }
@@ -46,6 +53,8 @@ export function migrate(raw: unknown, bagSize: number): SaveData | null {
       bagSize: data.inventory?.bagSize ?? bagSize,
     },
     progress: { cleared: [...(data.progress?.cleared ?? [])] },
+    potions: data.potions ?? 2,
+    secretShop: data.secretShop ?? null,
     seedCounter: data.seedCounter ?? 1,
   };
 }

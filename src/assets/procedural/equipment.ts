@@ -272,6 +272,31 @@ function drawIcon(scene: Phaser.Scene, key: string, visual: string) {
         line(g, [[c + 4, c - 34], [c + 4, c + 14], [c + 30, c + 20], [c + 30, c + 32]], accent, 0.9, 3);
         break;
       }
+      case 'mat_enhance':
+      case 'mat_protect':
+      case 'mat_downProtect': {
+        // 두루마리: 종이 + 봉인 (색으로 종류 구분)
+        const seal = { mat_enhance: 0xd64545, mat_protect: 0xe8c46a, mat_downProtect: 0x5b9ae0 }[visual] ?? 0xd64545;
+        g.fillStyle(0xd8cfb8, 1).fillRoundedRect(c - 26, c - 30, 52, 60, 6);
+        g.fillStyle(0xb8ab90, 1).fillRoundedRect(c - 30, c - 34, 60, 12, 6).fillRoundedRect(c - 30, c + 22, 60, 12, 6);
+        g.lineStyle(2, 0x8a7a5a, 0.8);
+        for (let i = 0; i < 3; i++) g.lineBetween(c - 16, c - 12 + i * 10, c + 16, c - 12 + i * 10);
+        glow(g, c + 14, c + 18, 8, seal, 3, 0.25);
+        g.fillStyle(seal, 1).fillCircle(c + 14, c + 18, 9);
+        if (visual === 'mat_protect') poly(g, [[c + 8, c + 12], [c + 20, c + 12], [c + 20, c + 20], [c + 14, c + 26], [c + 8, c + 20]], 0x3a2a10);
+        break;
+      }
+      case 'mat_shard': {
+        glow(g, c, c, 18, 0x9b5cff, 5, 0.16);
+        poly(g, [[c, c - 30], [c + 16, c - 4], [c + 6, c + 28], [c - 12, c + 18], [c - 16, c - 8]], 0x7a3ad0);
+        poly(g, [[c, c - 30], [c + 16, c - 4], [c + 2, c]], 0xc8a0ff);
+        break;
+      }
+      case 'anvil': {
+        poly(g, [[c - 38, c - 14], [c + 30, c - 14], [c + 40, c - 22], [c + 40, c - 6], [c + 18, c + 2], [c + 12, c + 18], [c + 24, c + 30], [c - 24, c + 30], [c - 12, c + 18], [c - 18, c + 2], [c - 38, c - 4]], 0x2a2436);
+        line(g, [[c - 38, c - 14], [c + 30, c - 14], [c + 40, c - 22]], 0x9aa0b8, 0.9, 3);
+        break;
+      }
       case 'bonering':
       case 'silverring': {
         const col = visual === 'bonering' ? 0xd8cfb8 : 0xc0c6d8;

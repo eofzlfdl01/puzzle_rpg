@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { OFFHAND_SIZE, WEAPON_SIZE } from '../../assets/procedural/equipment';
+import { auraOf } from '../../core/items/enhance';
 import type { HeroLook } from '../../core/items/equip';
 import { tween } from '../util';
 import type { ActorView } from './ActorView';
@@ -32,6 +33,8 @@ export class HeroView implements ActorView {
   private readonly torso: Phaser.GameObjects.Image;
   private readonly weapon: Phaser.GameObjects.Image;
   private readonly offhand: Phaser.GameObjects.Image;
+  private readonly aura: Phaser.GameObjects.Image;
+  private auraTween: Phaser.Tweens.Tween | null = null;
   private readonly images: Phaser.GameObjects.Image[];
   private look: HeroLook = BARE_LOOK;
 
@@ -52,7 +55,9 @@ export class HeroView implements ActorView {
     this.offhand = scene.add.image(OFFHAND_POS.x, OFFHAND_POS.y, 'offhand_shield');
     const arm = scene.add.image(0, 0, 'hero_arm').setOrigin(0.5, 0.08);
     this.weapon = scene.add.image(0, 60, 'weapon_sword').setOrigin(0.5, 0.78).setRotation(1.1);
-    this.rig = scene.add.container(-6, -156, [arm, this.weapon]).setRotation(IDLE_ARM);
+    // 강화 아우라: 칼날 뒤의 빛 (+6 흰색, +8 붉은색, +10 금색)
+    this.aura = scene.add.image(0, 60, 'spark').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.rig = scene.add.container(-6, -156, [arm, this.aura, this.weapon]).setRotation(IDLE_ARM);
     this.body = scene.add.container(0, 0, [legs, this.torso, this.offhand, this.head, this.rig]);
     this.container = scene.add.container(x, groundY, [this.body]).setScale(scale);
     this.images = [legs, this.torso, this.head, this.offhand, arm, this.weapon];
@@ -74,11 +79,32 @@ export class HeroView implements ActorView {
     } else {
       this.weapon.setVisible(false);
     }
+    this.updateAura(look);
     if (look.offhand && OFFHAND_SIZE[look.offhand]) {
       this.offhand.setTexture(`offhand_${look.offhand}`).setVisible(true);
     } else {
       this.offhand.setVisible(false);
     }
+  }
+
+  private updateAura(look: HeroLook) {
+    this.auraTween?.stop();
+    const kind = look.weapon ? auraOf(look.weaponEnhance) : null;
+    if (!kind) {
+      this.aura.setVisible(false);
+      return;
+    }
+    const color = { white: 0xe8eaff, red: 0xff3030, gold: 0xffc640 }[kind];
+    const w = this.weapon;
+    this.aura
+      .setVisible(true)
+      .setTint(color)
+      .setOrigin(0.5, w.originY)
+      .setPosition(w.x, w.y)
+      .setRotation(w.rotation)
+      .setDisplaySize(w.width * 2.6, w.height * 1.2)
+      .setAlpha(0.8);
+    this.auraTween = this.scene.tweens.add({ targets: this.aura, alpha: 0.35, duration: kind === 'gold' ? 500 : 800, yoyo: true, repeat: -1 });
   }
 
   private get isHeavy(): boolean {

@@ -42,6 +42,8 @@ export type BattleEvent =
   | { kind: 'ultimate'; actor: string; id: string; name: string }
   /** 필살기의 효과 하나 (여러 번 때리면 여러 개, 사이에 적 교체가 끼어들 수 있음) */
   | { kind: 'ultimateHit'; actor: string; result: EffectResult }
+  /** 회복 물약 사용 (턴 소모 없음) */
+  | { kind: 'potion'; actor: string; result: EffectResult }
   /** 장비 옵션·유니크 효과로 생긴 추가 효과 (이름과 결과) */
   | { kind: 'bonus'; actor: string; name: string; results: EffectResult[] }
   | { kind: 'status'; target: string; status: 'stun' | 'weaken' | 'reflect'; turns: number; value: number }

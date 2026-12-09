@@ -39,7 +39,7 @@ export class MapScene extends Phaser.Scene {
       .text(30, top + 6, `${ch.id}장  ${ch.name}`, { fontFamily: FONT_SERIF, fontSize: '40px', color: '#d9cdea', stroke: '#000', strokeThickness: 6 })
       .setOrigin(0, 0);
     const mats = state.save.materials;
-    this.add.text(30, top + 62, `골드 ${state.save.gold}    ${MATERIALS.enhance} ${mats.enhance}    ${MATERIALS.protect} ${mats.protect}`, {
+    this.add.text(30, top + 62, `골드 ${state.save.gold}    ${MATERIALS.enhance} ${mats.enhance}    물약 ${state.save.potions}`, {
       fontFamily: FONT,
       fontSize: '22px',
       color: '#e8c46a',
@@ -117,8 +117,25 @@ export class MapScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
     const campHit = this.add.zone(campX, cp.y, 120, 100).setInteractive({ useHandCursor: true });
     campHit.on('pointerup', () =>
-      this.say(campOpen ? '야영지(상점·강화)는 5단계에서 열립니다' : `${this.chapter.id}-${this.chapter.campAfter}을(를) 깨면 열립니다`),
+      campOpen
+        ? this.scene.start('Camp', { mode: 'camp', chapter: this.chapter.id })
+        : this.say(`${this.chapter.id}-${this.chapter.campAfter}을(를) 깨면 열립니다`),
     );
+
+    // 비밀상점 (가끔 나타나고, 떠나면 사라짐)
+    if (state.save.secretShop) {
+      // 야영지 반대편 가장자리 (스테이지 칸과 겹치지 않게)
+      const sx = campX > W / 2 ? 90 : W - 90;
+      const sy = pos[Math.min(n - 2, campIdx + 3)].y;
+      const glowS = this.add.image(sx, sy, 'ring').setTint(0xb070ff).setScale(0.9).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: glowS, scale: 1.15, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
+      const hood = this.add.graphics({ x: sx, y: sy });
+      hood.fillStyle(0x0a0610, 1).fillTriangle(-26, 34, 0, -34, 26, 34);
+      hood.fillStyle(0xc8a0ff, 1).fillCircle(-6, -6, 3).fillCircle(6, -6, 3);
+      this.add.text(sx, sy + 44, '비밀상점', { fontFamily: FONT, fontSize: '22px', color: '#c8a0ff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
+      const hit = this.add.zone(sx, sy, 120, 110).setInteractive({ useHandCursor: true });
+      hit.on('pointerup', () => this.scene.start('Camp', { mode: 'secret', chapter: this.chapter.id }));
+    }
 
     // 스테이지 칸
     stages.forEach((st, i) => {

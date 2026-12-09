@@ -8,6 +8,8 @@ export type TurnAction =
   | { kind: 'move'; move: Move }
   /** 필살기: 턴을 소모하지 않으므로 이후 다시 행동을 요청받는다 */
   | { kind: 'ultimate' }
+  /** 회복 물약 (턴 소모 없음) */
+  | { kind: 'potion' }
   /** 시간 초과 등으로 이번 턴을 넘김 */
   | { kind: 'pass' };
 

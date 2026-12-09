@@ -2,7 +2,7 @@ import type { BaseStats, ModKey, Mods } from '../combat/participant';
 import { emptyMods } from '../combat/participant';
 import { BLOCK_TYPES, type BlockType } from '../types';
 import { AFFIXES, BASES, SETS, SLOTS, UNIQUES, kindOfSlot, type Slot, type StatKey } from './defs';
-import { baseStats, type Item, type ItemConfig } from './item';
+import { baseStats, enhanceMult, type Item, type ItemConfig } from './item';
 
 export type Equipment = Partial<Record<Slot, Item>>;
 
@@ -86,11 +86,13 @@ function add<K extends string>(target: Partial<Record<K, number>>, key: K, v: nu
 
 export function contributionOf(item: Item, cfg: ItemConfig): ItemContribution {
   const c: ItemContribution = { stats: { ...baseStats(item, cfg) }, blocks: {}, mods: {} };
+  const m = enhanceMult(item).affix;
   for (const { id, value } of item.affixes) {
     const a = AFFIXES[id];
     if (!a) continue;
-    if (a.kind === 'stat') add(c.stats, a.key as StatKey, value);
-    else if (a.kind === 'block') add(c.blocks, a.key as BlockType, value);
+    // 강화하면 능력치·블록 옵션도 커진다 (퍼즐 연동 효과는 그대로)
+    if (a.kind === 'stat') add(c.stats, a.key as StatKey, a.format === 'flat' ? Math.round(value * m) : value * m);
+    else if (a.kind === 'block') add(c.blocks, a.key as BlockType, value * m);
     else add(c.mods, a.key as ModKey, value);
   }
   if (item.unique) {

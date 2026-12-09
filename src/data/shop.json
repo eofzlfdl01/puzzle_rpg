@@ -1,0 +1,18 @@
+{
+  "_설명": "상점·경제. sell: 판매 가격 = 등급별 기본값 × 아이템 레벨 (+강화 단계당 enhanceBonus 비율). shard: 분해하면 얻는 마력 조각. buyMult: 상점 장비 가격 = 판매 가격 × buyMult. 야영지 목록은 들를 때마다 바뀜. secretChance: 스테이지 클리어 시 비밀상점이 나타날 확률. bag: 가방 확장 (한 번에 늘어나는 칸, 가격, 최대 칸)",
+  "sell": { "normal": 4, "rare": 12, "unique": 40, "set": 50, "enhanceBonus": 0.25 },
+  "shard": { "normal": 1, "rare": 3, "unique": 8, "set": 10 },
+  "buyMult": 4,
+  "prices": {
+    "potion": 25,
+    "enhance": 80,
+    "downProtect": 250,
+    "protect": 450,
+    "shardsPerScroll": 6
+  },
+  "potion": { "healPct": 0.35, "maxCarry": 5 },
+  "camp": { "items": 6, "grades": { "normal": 60, "rare": 40, "unique": 0, "set": 0 } },
+  "secret": { "uniques": 2, "sets": 1, "protect": 2, "priceMult": 2.5 },
+  "secretChance": 0.05,
+  "bag": { "step": 5, "prices": [200, 400, 800, 1500, 2500, 4000], "max": 50 }
+}

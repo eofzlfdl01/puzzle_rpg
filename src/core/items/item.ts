@@ -1,4 +1,7 @@
 import type { Rng } from '../rng';
+import enhanceJson from '../../data/enhance.json';
+
+const ENHANCE = enhanceJson as { statPerLevel: number; affixPerLevel: number };
 import { AFFIXES, BASES, SETS, UNIQUES, formatValue, type AffixDef, type Grade, type ItemKind, type StatKey } from './defs';
 
 /** 실제로 가지고 있는 아이템 하나 (저장 파일에 그대로 들어감) */
@@ -13,8 +16,10 @@ export interface Item {
   unique?: string;
   /** 세트 id */
   set?: string;
-  /** 강화 단계 (5단계) */
+  /** 강화 단계 (0~10) */
   enhance: number;
+  /** 이 아이템에 쓴 강화 주문서 (파괴 시 일부 돌려받음) */
+  scrollsSpent?: number;
 }
 
 export interface ItemConfig {
@@ -22,7 +27,7 @@ export interface ItemConfig {
   affixCount: Record<Grade, [number, number]>;
 }
 
-export function itemName(item: Item): string {
+function plainName(item: Item): string {
   if (item.unique) return UNIQUES[item.unique].name;
   const base = BASES[item.base];
   if (item.set || item.grade === 'set') return base.name;
@@ -30,15 +35,23 @@ export function itemName(item: Item): string {
   return prefix ? `${prefix} ${base.name}` : base.name;
 }
 
+export function itemName(item: Item): string {
+  return item.enhance > 0 ? `+${item.enhance} ${plainName(item)}` : plainName(item);
+}
+
+/** 강화로 늘어나는 배율: 기본 능력치 / 능력치·블록 옵션 */
+export function enhanceMult(item: Item) {
+  return { base: 1 + ENHANCE.statPerLevel * item.enhance, affix: 1 + ENHANCE.affixPerLevel * item.enhance };
+}
+
 /** 기본 능력치 (아이템 레벨·강화 반영) */
 export function baseStats(item: Item, cfg: ItemConfig): Partial<Record<StatKey, number>> {
   const base = BASES[item.base];
-  const mult = 1 + cfg.statGrowth * (item.ilvl - 1);
-  // TODO(5단계): 강화 수치에 따른 기본 능력치 상승
+  const mult = (1 + cfg.statGrowth * (item.ilvl - 1)) * enhanceMult(item).base;
   const out: Partial<Record<StatKey, number>> = {};
   for (const [k, v] of Object.entries(base.stats) as [StatKey, number][]) {
-    // 확률·배율류(1 미만)는 레벨로 키우지 않는다
-    out[k] = v < 1 ? v : Math.round(v * mult);
+    // 확률·배율류(1 미만)는 레벨로 키우지 않고 강화로만 조금 키운다
+    out[k] = v < 1 ? Math.round(v * enhanceMult(item).affix * 1000) / 1000 : Math.round(v * mult);
   }
   return out;
 }
