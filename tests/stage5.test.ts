@@ -128,11 +128,15 @@ describe('강화 시도', () => {
     expect(attemptEnhance(s.inventory, s, sword.uid, {}, 0).ok).toBe(false);
   });
 
-  it('강화하면 기본 능력치 +10%/단계, 능력치 옵션도 커짐', () => {
-    const plain = buildHero(HERO.stats, 'strike', { weapon: item('heavy_greatsword', { affixes: [{ id: 'atk', value: 10 }] }) }, cfg).stats.atk;
-    const plus5 = buildHero(HERO.stats, 'strike', { weapon: item('heavy_greatsword', { enhance: 5, affixes: [{ id: 'atk', value: 10 }] }) }, cfg).stats.atk;
-    // 대검 15 → 22.5, 옵션 10 → 12
-    expect(plus5 - plain).toBe(Math.round(15 * 1.5) - 15 + 12 - 10);
+  it('강화하면 기본 능력치와 능력치 옵션이 커지고, 높은 단계일수록 크게 오름', () => {
+    const atk = (enhance: number) =>
+      buildHero(HERO.stats, 'strike', { weapon: item('heavy_greatsword', { enhance, affixes: [{ id: 'atk', value: 10 }] }) }, cfg).stats.atk;
+    // +5: 대검 15 × 1.55 = 23, 옵션 10 × 1.22 = 12
+    expect(atk(5) - atk(0)).toBe(23 - 15 + 12 - 10);
+    // +10: 대검 15 × 2.8 = 42, 옵션 10 × 1.7 = 17
+    expect(atk(10) - atk(0)).toBe(42 - 15 + 17 - 10);
+    // 뒤로 갈수록 한 단계의 상승폭이 큼
+    expect(atk(10) - atk(9)).toBeGreaterThan(atk(2) - atk(1));
   });
 
   it('아우라: +6 흰색, +8 붉은색, +10 금색', () => {

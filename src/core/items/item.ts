@@ -1,7 +1,8 @@
 import type { Rng } from '../rng';
 import enhanceJson from '../../data/enhance.json';
 
-const ENHANCE = enhanceJson as { statPerLevel: number; affixPerLevel: number };
+const ENHANCE = enhanceJson as { statBonus: number[]; affixBonus: number[] };
+const at = (arr: number[], n: number) => arr[Math.min(n, arr.length - 1)] ?? 0;
 import { AFFIXES, BASES, SETS, UNIQUES, formatValue, type AffixDef, type Grade, type ItemKind, type StatKey } from './defs';
 
 /** 실제로 가지고 있는 아이템 하나 (저장 파일에 그대로 들어감) */
@@ -41,7 +42,7 @@ export function itemName(item: Item): string {
 
 /** 강화로 늘어나는 배율: 기본 능력치 / 능력치·블록 옵션 */
 export function enhanceMult(item: Item) {
-  return { base: 1 + ENHANCE.statPerLevel * item.enhance, affix: 1 + ENHANCE.affixPerLevel * item.enhance };
+  return { base: 1 + at(ENHANCE.statBonus, item.enhance), affix: 1 + at(ENHANCE.affixBonus, item.enhance) };
 }
 
 /** 기본 능력치 (아이템 레벨·강화 반영) */

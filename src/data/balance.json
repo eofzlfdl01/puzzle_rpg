@@ -19,7 +19,7 @@
     "max": 100
   },
   "extraTurn": {
-    "shapes": ["line5", "L5", "T5"],
+    "shapes": ["line5", "L5", "T5", "P5"],
     "minMatchesPerTurn": 6,
     "maxPerTurn": 1
   },

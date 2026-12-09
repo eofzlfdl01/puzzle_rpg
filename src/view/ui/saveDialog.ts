@@ -1,4 +1,5 @@
-import { exportCode, importCode } from '../../core/save';
+import { DEFAULT_CONFIG } from '../../core/config';
+import { exportCode, importCode, newSave } from '../../core/save';
 import { state } from '../../game/state';
 
 /**
@@ -44,6 +45,8 @@ export function openSaveDialog(onImported: () => void): void {
         <p>아래 코드를 메모장이나 메시지에 붙여 보관하세요. 브라우저 데이터가 지워져도 이 코드로 되살릴 수 있습니다.</p>
         <textarea readonly data-code></textarea>
         <div class="so-row"><button data-copy>코드 복사</button><button data-file>파일로 저장</button></div>
+        <p style="margin-top:18px">처음부터 다시 하고 싶으면 아래 버튼을 누르세요. 위 코드를 먼저 보관해 두면 나중에 되돌릴 수 있습니다.</p>
+        <div class="so-row"><button data-reset class="danger">처음부터 새로 시작</button></div>
       </div>
       <div data-pane="import" style="display:none">
         <h2>세이브 불러오기</h2>
@@ -124,6 +127,14 @@ export function openSaveDialog(onImported: () => void): void {
     if (!r.ok) return msg(r.reason, false);
     if (!window.confirm('지금 진행 상황을 이 저장으로 바꿀까요? 되돌릴 수 없습니다.')) return;
     state.replace(r.data);
+    close();
+    onImported();
+  });
+
+  $('[data-reset]').addEventListener('click', () => {
+    if (!window.confirm('모든 아이템·골드·진행 상황을 지우고 처음부터 시작할까요?')) return;
+    if (!window.confirm('정말 지울까요? 보관한 저장 코드가 없으면 되돌릴 수 없습니다.')) return;
+    state.replace(newSave(DEFAULT_CONFIG.balance.items.bagSize));
     close();
     onImported();
   });

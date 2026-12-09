@@ -43,13 +43,26 @@ export class InventoryScene extends Phaser.Scene {
       fill: 0x2a1a0a,
       stroke: 0xe8a040,
     });
-    this.add
-      .text(W / 2, top + 76, `골드 ${state.save.gold} · 강화 주문서 ${state.save.materials.enhance}`, { fontFamily: FONT, fontSize: '20px', color: '#e8c46a' })
-      .setOrigin(0.5, 0);
+    // 골드·주문서: 제목 아래 따로 한 줄 (겹치지 않게, 크게)
+    const wy = top + 104;
+    this.add.rectangle(20, wy - 26, W - 40, 52, 0x15101e).setOrigin(0, 0).setStrokeStyle(1, 0x2c2140);
+    const gold = this.add
+      .text(40, wy, `골드 ${state.save.gold}`, { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#e8c46a' })
+      .setOrigin(0, 0.5);
+    let wx = gold.x + gold.width + 36;
+    for (const [icon, n] of [
+      ['icon_mat_enhance', state.save.materials.enhance],
+      ['icon_mat_downProtect', state.save.materials.downProtect],
+      ['icon_mat_protect', state.save.materials.protect],
+    ] as const) {
+      this.add.image(wx + 20, wy, icon).setDisplaySize(44, 44);
+      const t = this.add.text(wx + 46, wy, String(n), { fontFamily: FONT, fontSize: '28px', color: COLORS.text }).setOrigin(0, 0.5);
+      wx = t.x + t.width + 26;
+    }
 
     // 주인공 + 능력치
     const build = state.heroBuild();
-    const heroY = top + 350;
+    const heroY = top + 400;
     // 실루엣이 어둠에 묻히지 않도록 뒤에 달빛
     this.add.image(150, heroY - 140, 'spark').setScale(16).setTint(0x6a4a9a).setAlpha(0.35);
     new HeroView(this, 150, heroY, build.look, 1.1);
@@ -64,7 +77,7 @@ export class InventoryScene extends Phaser.Scene {
       `치명타 ${formatValue(s.critChance, 'pct')} / ${formatValue(s.critDamage, 'pct')}`,
       `필살기: ${ult}`,
     ].join('\n');
-    this.add.text(300, top + 90, statText, { fontFamily: FONT, fontSize: '26px', color: COLORS.text, lineSpacing: 8 });
+    this.add.text(300, top + 150, statText, { fontFamily: FONT, fontSize: '26px', color: COLORS.text, lineSpacing: 8 });
 
     const sets = activeSetBonuses(state.inv.equipment).active;
     if (sets.length) {
@@ -87,13 +100,18 @@ export class InventoryScene extends Phaser.Scene {
         makeItemSlot(this, x, y + cell / 2, cell, item, item ? () => this.showDetail(item, slot) : undefined);
         this.add.text(x, y + cell + 6, SLOT_NAMES[slot], { fontFamily: FONT, fontSize: '20px', color: COLORS.textDim }).setOrigin(0.5, 0);
       });
-      y += cell + 40;
+      y += cell + 34;
     }
 
-    // 가방
+    // 가방: 칸이 많아지면 한 줄에 더 많이, 더 작게 (화면 안에 다 들어가도록)
     this.add.text(30, y + 4, `가방 ${state.inv.bag.length}/${state.inv.bagSize}`, { fontFamily: FONT, fontSize: '26px', color: COLORS.text });
-    const bagCell = 118;
-    const cols = 5;
+    const avail = this.L.H - (y + 46) - 16;
+    let cols = 5;
+    let bagCell = 118;
+    for (cols = 5; cols <= 9; cols++) {
+      bagCell = Math.min(118, Math.floor((W - 40 - (cols - 1) * 10) / cols));
+      if (Math.ceil(state.inv.bagSize / cols) * (bagCell + 10) <= avail) break;
+    }
     const gridW = cols * bagCell + (cols - 1) * 10;
     makeBagGrid(this, (W - gridW) / 2, y + 46, cols, state.inv.bagSize, state.inv.bag, bagCell, (item) => this.showDetail(item));
   }

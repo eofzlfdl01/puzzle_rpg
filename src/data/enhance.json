@@ -1,5 +1,5 @@
 {
-  "_설명": "강화. levels[n]은 +n으로 올리는 시도 (success: 성공 확률, down: 한 단계 하락, destroy: 파괴, 나머지는 유지). cost: 시도마다 강화 주문서 개수 (골드는 들지 않음). statPerLevel: 강화 1단계당 기본 능력치 +%, affixPerLevel: 능력치·블록 옵션 +%. destroyRefund: 파괴 시 그 아이템에 쓴 주문서를 돌려받는 비율. aura: 무기 빛 (흰/붉은/금색이 시작되는 단계)",
+  "_설명": "강화. levels[n]은 +n으로 올리는 시도 (success: 성공 확률, down: 한 단계 하락, destroy: 파괴, 나머지는 유지). cost: 시도마다 강화 주문서 개수 (골드는 들지 않음). statBonus[n]: +n일 때 기본 능력치가 몇 % 늘어나는지 (높은 단계일수록 크게), affixBonus[n]: 능력치·블록 옵션이 몇 % 늘어나는지. destroyRefund: 파괴 시 그 아이템에 쓴 주문서를 돌려받는 비율. aura: 무기 빛 (흰/붉은/금색이 시작되는 단계)",
   "maxLevel": 10,
   "levels": {
     "1": { "success": 1.0, "down": 0, "destroy": 0 },
@@ -16,8 +16,8 @@
   "cost": {
     "scrolls": 1
   },
-  "statPerLevel": 0.1,
-  "affixPerLevel": 0.04,
+  "statBonus": [0, 0.1, 0.2, 0.3, 0.4, 0.55, 0.7, 0.9, 1.1, 1.4, 1.8],
+  "affixBonus": [0, 0.04, 0.08, 0.12, 0.16, 0.22, 0.28, 0.36, 0.44, 0.56, 0.7],
   "destroyRefund": 0.5,
   "aura": { "white": 6, "red": 8, "gold": 10 }
 }

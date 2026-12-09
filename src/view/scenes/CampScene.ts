@@ -5,7 +5,7 @@ import { CHAPTERS, stageKey } from '../../core/data';
 import { SHOP, bagExpandPrice, bulk, buy, campStock, craftScroll, disassemble, expandBag, sell, sellPrice, shardValue, type ShopEntry } from '../../core/economy';
 import { BASES, GRADE_NAMES, MATERIALS, type Grade, type StatKey } from '../../core/items/defs';
 import { attemptEnhance, enhanceCost, enhanceOdds, ENHANCE, protectionUseful, type EnhanceOutcome } from '../../core/items/enhance';
-import { itemName, type Item } from '../../core/items/item';
+import { enhanceMult, itemName, type Item } from '../../core/items/item';
 import { Rng } from '../../core/rng';
 import { state } from '../../game/state';
 import { Fx } from '../Fx';
@@ -247,7 +247,8 @@ export class CampScene extends Phaser.Scene {
     const base = BASES[item.base].stats;
     const raw = (k: StatKey, e: number) => {
       const v = base[k] ?? 0;
-      return v < 1 ? v * (1 + ENHANCE.affixPerLevel * e) : v * (1 + cfg.statGrowth * (item.ilvl - 1)) * (1 + ENHANCE.statPerLevel * e);
+      const m = enhanceMult({ ...item, enhance: e });
+      return v < 1 ? v * m.affix : v * (1 + cfg.statGrowth * (item.ilvl - 1)) * m.base;
     };
     const diff = (Object.keys(base) as StatKey[])
       .map((k) => {

@@ -7,8 +7,8 @@ export interface EnhanceConfig {
   maxLevel: number;
   levels: Record<string, { success: number; down: number; destroy: number }>;
   cost: { scrolls: number };
-  statPerLevel: number;
-  affixPerLevel: number;
+  statBonus: number[];
+  affixBonus: number[];
   destroyRefund: number;
   aura: { white: number; red: number; gold: number };
 }
