@@ -60,10 +60,23 @@ describe('턴 진행', () => {
     expect(battle.active.id).toBe('e1');
   });
 
-  it('4개 한 줄 → 추가 턴, 단 한 턴에 1번만', () => {
+  it('4개 덩어리는 추가 턴 아님', () => {
     const battle = setup();
-    // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSS
-    const four = ['SSDSKP', 'PKSPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS'];
+    // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSS (4개)
+    setBoard(battle, ['SSDSKP', 'PKSPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    battle.beginTurn();
+    const ev = battle.tryMove({ a: { r: 0, c: 2 }, b: { r: 1, c: 2 } })!;
+    const groups = ev.flatMap((e) => (e.kind === 'cascade' ? e.groups : []));
+    expect(groups[0].group.cells).toHaveLength(4);
+    // 연쇄로 우연히 5매치 이상이 되거나 5개 덩어리가 생긴 경우가 아니면 추가 턴 없음
+    const lucky = groups.length >= 5 || groups.some((g) => g.group.cells.length >= 5);
+    expect(ev.some((e) => e.kind === 'extraTurn')).toBe(lucky);
+  });
+
+  it('5개 덩어리 → 추가 턴, 단 한 턴에 1번만', () => {
+    const battle = setup();
+    // (0,2)D와 (1,2)S를 바꾸면 맨 윗줄이 SSSSS
+    const four = ['SSDSSP', 'PKSPMD', 'KDPKDM', 'MPKDPK', 'DKMSMD', 'PMDKPS'];
     const move = { a: { r: 0, c: 2 }, b: { r: 1, c: 2 } };
     setBoard(battle, four);
     battle.beginTurn();

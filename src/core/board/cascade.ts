@@ -1,6 +1,6 @@
 import { samePos, type Block, type Pos } from '../types';
 import type { Board } from './Board';
-import { findMatches, type MatchGroup } from './match';
+import { DEFAULT_MATCH_RULE, findMatches, type MatchGroup, type MatchRule } from './match';
 
 export interface Fall {
   id: number;
@@ -60,10 +60,15 @@ export function collapse(board: Board, refill: Refill): { falls: Fall[]; spawns:
  * 매치 → 제거 → 낙하 → 리필을 더 이상 매치가 없을 때까지 반복.
  * priority: 첫 단계에서 이 칸을 포함한 매치를 먼저 쌓는다 (플레이어가 옮긴 블록).
  */
-export function resolveCascades(board: Board, refill: Refill, priority: Pos[] = []): CascadeStep[] {
+export function resolveCascades(
+  board: Board,
+  refill: Refill,
+  priority: Pos[] = [],
+  rule: MatchRule = DEFAULT_MATCH_RULE,
+): CascadeStep[] {
   const steps: CascadeStep[] = [];
   for (let guard = 0; guard < 100; guard++) {
-    let groups = findMatches(board);
+    let groups = findMatches(board, rule);
     if (groups.length === 0) break;
     if (steps.length === 0 && priority.length > 0) {
       const hit = (g: MatchGroup) => g.cells.some((p) => priority.some((q) => samePos(p, q)));

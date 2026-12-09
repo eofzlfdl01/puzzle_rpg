@@ -1,5 +1,6 @@
 import balanceJson from '../data/balance.json';
 import blocksJson from '../data/blocks.json';
+import type { MatchRule } from './board/match';
 import type { DamageConfig } from './combat/damage';
 import type { BlockType } from './types';
 
@@ -23,10 +24,13 @@ export interface BlockDef {
 
 export interface BalanceConfig {
   board: { rows: number; cols: number };
+  /** 일자 minLine개 이상, 또는 모양 무관 minCluster개 이상 덩어리면 터짐 */
+  match: MatchRule;
   chain: { multipliers: number[] };
   damage: DamageConfig & { magicDefenseIgnore: number };
   gauge: { max: number };
-  extraTurn: { minLineLength: number; minMatchesPerTurn: number; maxPerTurn: number };
+  /** 한 덩어리가 minGroupSize개 이상이거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
+  extraTurn: { minGroupSize: number; minMatchesPerTurn: number; maxPerTurn: number };
   ai: { extraTurnValue: number; killBonus: number };
   timing: { aiPickMs: number };
 }

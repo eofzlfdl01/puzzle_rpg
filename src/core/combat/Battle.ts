@@ -1,6 +1,7 @@
 import type { Board } from '../board/Board';
 import { resolveCascades } from '../board/cascade';
 import { createInitialBoard, shuffleBoard } from '../board/generate';
+import type { MatchRule } from '../board/match';
 import { findValidMoves, isValidMove, type Move } from '../board/moves';
 import { pushToChain, type ChainEntry } from '../chain';
 import { DEFAULT_CONFIG, type GameConfig } from '../config';
@@ -49,10 +50,14 @@ export class Battle {
     this.combatRng = Rng.derive(setup.seed, 'combat');
     this.aiRng = Rng.derive(setup.seed, 'ai');
     const { rows, cols } = this.cfg.balance.board;
-    this.board = createInitialBoard(rows, cols, this.boardRng);
+    this.board = createInitialBoard(rows, cols, this.boardRng, this.cfg.balance.match);
     this.order = [...this.participants]
       .sort((a, b) => b.stats.speed - a.stats.speed || teamRank(a.team) - teamRank(b.team))
       .map((p) => p.id);
+  }
+
+  get rule(): MatchRule {
+    return this.cfg.balance.match;
   }
 
   get maxTier(): number {
@@ -91,7 +96,7 @@ export class Battle {
 
   /** 유효하지 않은 수면 null (화면에서 되돌리기 연출) */
   tryMove(move: Move): BattleEvent[] | null {
-    if (this.winner || !isValidMove(this.board, move)) return null;
+    if (this.winner || !isValidMove(this.board, move, this.rule)) return null;
     const actor = this.active;
     const events: BattleEvent[] = [];
 
@@ -100,15 +105,15 @@ export class Battle {
     events.push({ kind: 'swap', move, ids });
 
     const refill = (b: Board) => b.newBlock(this.boardRng.pick(BLOCK_TYPES));
-    const steps = resolveCascades(this.board, refill, [move.a, move.b]);
+    const steps = resolveCascades(this.board, refill, [move.a, move.b], this.rule);
     const chain: ChainEntry[] = [];
     let matchCount = 0;
-    let longest = 0;
+    let biggest = 0;
     for (const step of steps) {
       const groups: CascadeGroupInfo[] = step.groups.map((group) => {
         const merges = pushToChain(chain, group.type, this.maxTier);
         matchCount++;
-        longest = Math.max(longest, group.longestLine);
+        biggest = Math.max(biggest, group.cells.length);
         return { group, merges, chain: chain.map((e) => ({ ...e })) };
       });
       events.push({ kind: 'cascade', groups, falls: step.falls, spawns: step.spawns });
@@ -118,7 +123,7 @@ export class Battle {
     events.push(...this.executeChain(actor, chain));
 
     const et = this.cfg.balance.extraTurn;
-    const earned = longest >= et.minLineLength || matchCount >= et.minMatchesPerTurn;
+    const earned = biggest >= et.minGroupSize || matchCount >= et.minMatchesPerTurn;
     events.push(...this.endTurn(earned));
     return events;
   }
@@ -130,8 +135,8 @@ export class Battle {
   }
 
   private ensureMovesExist(events: BattleEvent[]): void {
-    if (findValidMoves(this.board).length > 0) return;
-    shuffleBoard(this.board, this.boardRng);
+    if (findValidMoves(this.board, this.rule).length > 0) return;
+    shuffleBoard(this.board, this.boardRng, this.rule);
     events.push({ kind: 'shuffle', cells: this.board.cells.map((row) => row.map((c) => (c ? { ...c } : null))) });
   }
 

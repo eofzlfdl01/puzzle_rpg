@@ -4,7 +4,7 @@
     "role": "brawler",
     "visual": "ghoul",
     "stats": {
-      "maxHp": 100,
+      "maxHp": 170,
       "atk": 24,
       "mag": 6,
       "def": 6,

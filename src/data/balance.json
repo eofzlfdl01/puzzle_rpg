@@ -3,6 +3,10 @@
     "rows": 6,
     "cols": 6
   },
+  "match": {
+    "minLine": 3,
+    "minCluster": 4
+  },
   "chain": {
     "multipliers": [1.0, 2.5, 6.0, 15.0]
   },
@@ -15,7 +19,7 @@
     "max": 100
   },
   "extraTurn": {
-    "minLineLength": 4,
+    "minGroupSize": 5,
     "minMatchesPerTurn": 5,
     "maxPerTurn": 1
   },

@@ -18,23 +18,23 @@ export interface ScoredMove {
  */
 export function evaluateMoves(battle: Battle, actor: Participant): ScoredMove[] {
   const et = battle.cfg.balance.extraTurn;
-  return findValidMoves(battle.board)
+  return findValidMoves(battle.board, battle.rule)
     .map((move) => {
       const b = battle.board.clone();
       b.swap(move.a, move.b);
-      const steps = resolveCascades(b, null, [move.a, move.b]);
+      const steps = resolveCascades(b, null, [move.a, move.b], battle.rule);
       const chain: ChainEntry[] = [];
       let count = 0;
-      let longest = 0;
+      let biggest = 0;
       for (const step of steps) {
         for (const g of step.groups) {
           pushToChain(chain, g.type, battle.maxTier);
           count++;
-          longest = Math.max(longest, g.longestLine);
+          biggest = Math.max(biggest, g.cells.length);
         }
       }
       let score = scoreChain(battle, actor, chain);
-      if (longest >= et.minLineLength || count >= et.minMatchesPerTurn) score += battle.cfg.balance.ai.extraTurnValue;
+      if (biggest >= et.minGroupSize || count >= et.minMatchesPerTurn) score += battle.cfg.balance.ai.extraTurnValue;
       return { move, score, chain };
     })
     .sort((x, y) => y.score - x.score);

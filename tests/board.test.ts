@@ -47,6 +47,36 @@ describe('매치 판정', () => {
   });
 });
 
+describe('모양 무관 덩어리 (4개 이상)', () => {
+  it('2×2 사각형은 터짐', () => {
+    const b = Board.fromLetters(['SSD', 'SSP', 'DPK']);
+    const m = findMatches(b);
+    expect(m).toHaveLength(1);
+    expect(m[0].cells).toHaveLength(4);
+  });
+
+  it('ㄱ자 4개는 터짐', () => {
+    const b = Board.fromLetters(['SSD', 'DSP', 'PSK']);
+    // S: (0,0)(0,1)(1,1)(2,1) — 세로 줄은 3개라 일자로도 터지지만, (0,0)까지 한 덩어리로 묶임
+    expect(findMatches(b)[0].cells).toHaveLength(4);
+  });
+
+  it('일자가 없어도 ㄹ자 4개면 터짐', () => {
+    const b = Board.fromLetters(['SSD', 'PSS', 'DPK']);
+    expect(findMatches(b)[0].cells).toEqual([{ r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 1 }, { r: 1, c: 2 }]);
+  });
+
+  it('ㄱ자 3개는 안 터짐', () => {
+    const b = Board.fromLetters(['SSD', 'SPK', 'DKP']);
+    expect(findMatches(b)).toHaveLength(0);
+  });
+
+  it('일자 3개에 붙은 같은 블록도 함께 터짐', () => {
+    const b = Board.fromLetters(['SSSD', 'PSDK', 'DKPM']);
+    expect(findMatches(b)[0].cells).toHaveLength(4);
+  });
+});
+
 describe('교환', () => {
   it('매치가 생기면 유효', () => {
     const b = Board.fromLetters(['SSDS', 'PKMK']);
