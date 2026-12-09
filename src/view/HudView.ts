@@ -8,14 +8,58 @@ const BAR_W = 290;
 const HP_H = 22;
 const GAUGE_W = 200;
 
+/**
+ * 길이가 변하는 막대. 사각형의 width를 직접 바꾸면 기준점이 어긋나므로 setSize + 위치 보정으로 처리.
+ * right=true면 오른쪽 끝을 고정하고 왼쪽에서 줄어든다 (적 체력바).
+ */
+class Bar {
+  private tween: Phaser.Tweens.Tween | null = null;
+  value: number;
+  private readonly left: number;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    readonly rect: Phaser.GameObjects.Rectangle,
+    private readonly maxW: number,
+    private readonly right: boolean,
+  ) {
+    rect.setOrigin(0, 0);
+    this.left = rect.x;
+    this.value = rect.width;
+  }
+
+  set(w: number): void {
+    this.value = w;
+    this.rect.setSize(Math.max(0, w), this.rect.height);
+    this.rect.x = this.right ? this.left + this.maxW - w : this.left;
+  }
+
+  to(w: number, duration: number, delay = 0): void {
+    this.tween?.stop();
+    this.tween = this.scene.tweens.addCounter({
+      from: this.value,
+      to: w,
+      duration,
+      delay,
+      ease: 'Quad.out',
+      onUpdate: (tw) => this.set(tw.getValue() ?? w),
+    });
+  }
+
+  stop(): void {
+    this.tween?.stop();
+    this.tween = null;
+  }
+}
+
 interface Panel {
   name: Phaser.GameObjects.Text;
-  hpFill: Phaser.GameObjects.Rectangle;
-  hpGhost: Phaser.GameObjects.Rectangle;
+  hpFill: Bar;
+  hpGhost: Bar;
   hpText: Phaser.GameObjects.Text;
   shield: Phaser.GameObjects.Container;
   shieldText: Phaser.GameObjects.Text;
-  gaugeFill: Phaser.GameObjects.Rectangle;
+  gaugeFill: Bar;
   marker: Phaser.GameObjects.Text;
   right: boolean;
   maxHp: number;
@@ -70,8 +114,8 @@ export class HudView {
     const hy = y + 36;
     s.add.rectangle(bx - 2, hy - 2, BAR_W + 4, HP_H + 4, 0x000000).setOrigin(0, 0).setStrokeStyle(2, 0x3a2b4a);
     s.add.rectangle(bx, hy, BAR_W, HP_H, COLORS.hpBack).setOrigin(0, 0);
-    const hpGhost = s.add.rectangle(right ? bx + BAR_W : bx, hy, BAR_W, HP_H, 0xf0e0c0).setOrigin(ox, 0);
-    const hpFill = s.add.rectangle(right ? bx + BAR_W : bx, hy, BAR_W, HP_H, COLORS.hp).setOrigin(ox, 0);
+    const hpGhost = new Bar(s, s.add.rectangle(bx, hy, BAR_W, HP_H, 0xf0e0c0), BAR_W, right);
+    const hpFill = new Bar(s, s.add.rectangle(bx, hy, BAR_W, HP_H, COLORS.hp), BAR_W, right);
     const hpText = s.add
       .text(bx + BAR_W / 2, hy + HP_H / 2, '', { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#fff', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5);
@@ -80,7 +124,8 @@ export class HudView {
     s.add.text(x, gy - 3, '☠', { fontFamily: FONT, fontSize: '18px', color: '#e8dcc0' }).setOrigin(ox, 0);
     const gxBar = right ? x - GAUGE_W - 26 : x + 26;
     s.add.rectangle(gxBar, gy, GAUGE_W, 10, 0x1d1820).setOrigin(0, 0).setStrokeStyle(1, 0x3a2b4a);
-    const gaugeFill = s.add.rectangle(right ? gxBar + GAUGE_W : gxBar, gy, 0, 10, COLORS.gauge).setOrigin(ox, 0);
+    const gaugeFill = new Bar(s, s.add.rectangle(gxBar, gy, GAUGE_W, 10, COLORS.gauge), GAUGE_W, right);
+    gaugeFill.set(0);
 
     const shieldX = right ? bx - 18 : bx + BAR_W + 18;
     const icon = s.add.graphics();
@@ -133,18 +178,21 @@ export class HudView {
     if (maxHp) panel.maxHp = maxHp;
     const w = Math.max(0, (hp / panel.maxHp) * BAR_W);
     panel.hpText.setText(`${hp} / ${panel.maxHp}`);
-    this.scene.tweens.killTweensOf([panel.hpFill, panel.hpGhost]);
     if (instant) {
-      panel.hpFill.width = w;
-      panel.hpGhost.width = w;
+      panel.hpFill.stop();
+      panel.hpGhost.stop();
+      panel.hpFill.set(w);
+      panel.hpGhost.set(w);
       return;
     }
     // 체력이 줄 때는 흰 잔상이 천천히 따라 내려온다
-    if (w < panel.hpFill.width) {
-      panel.hpFill.width = w;
-      this.scene.tweens.add({ targets: panel.hpGhost, width: w, duration: 500, delay: 250, ease: 'Quad.out' });
+    if (w < panel.hpFill.value) {
+      panel.hpFill.stop();
+      panel.hpFill.set(w);
+      panel.hpGhost.to(w, 500, 250);
     } else {
-      this.scene.tweens.add({ targets: [panel.hpFill, panel.hpGhost], width: w, duration: 300, ease: 'Quad.out' });
+      panel.hpFill.to(w, 300);
+      panel.hpGhost.to(w, 300);
     }
   }
 
@@ -158,8 +206,8 @@ export class HudView {
 
   setGauge(id: string, gauge: number, panel = this.panels.get(id)): void {
     if (!panel) return;
-    this.scene.tweens.add({ targets: panel.gaugeFill, width: (gauge / this.gaugeMax) * GAUGE_W, duration: 300 });
-    panel.gaugeFill.fillColor = gauge >= this.gaugeMax ? 0xff5a4a : COLORS.gauge;
+    panel.gaugeFill.to((gauge / this.gaugeMax) * GAUGE_W, 300);
+    panel.gaugeFill.rect.fillColor = gauge >= this.gaugeMax ? 0xff5a4a : COLORS.gauge;
   }
 
   setActive(id: string): void {

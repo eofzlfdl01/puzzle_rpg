@@ -18,6 +18,7 @@ import { HudView } from '../HudView';
 import type { Layout } from '../layout';
 import { BLOCK_COLORS, COLORS, FONT, FONT_SERIF, hex } from '../theme';
 import { UltimateButton } from '../UltimateButton';
+import { playUltimateCutIn } from '../UltimateCutIn';
 import { wait } from '../util';
 
 /** 전투 한 판 (연전 포함). 규칙은 Battle, 이 씬은 사건을 재생하고 입력을 받는다 */
@@ -324,27 +325,7 @@ export class BattleScene extends Phaser.Scene {
     this.hud.setGauge(e.actor, 0);
     audio.play('sfx_ultimate');
 
-    // 컷인: 화면이 어두워지고 필살기 이름이 크게
-    const L = this.L;
-    const shade = this.add.rectangle(0, 0, L.W, L.H, 0x000000, 0.6).setOrigin(0, 0).setDepth(74).setAlpha(0);
-    this.tweens.add({ targets: shade, alpha: 1, duration: 200 });
-    const title = this.add
-      .text(mine ? -200 : L.W + 200, L.battleTop + (L.groundY - L.battleTop) * 0.4, e.name, {
-        fontFamily: FONT_SERIF,
-        fontSize: '72px',
-        color: hex(color),
-        stroke: '#000',
-        strokeThickness: 10,
-      })
-      .setOrigin(0.5)
-      .setDepth(76);
-    await Promise.all([
-      new Promise<void>((r) => this.tweens.add({ targets: title, x: L.W / 2, duration: 320, ease: 'Back.out', onComplete: () => r() })),
-      view.charge(),
-    ]);
-    this.fx.vignette(color, 900);
-    await wait(this, 350);
-    this.tweens.add({ targets: [shade, title], alpha: 0, duration: 250, onComplete: () => (shade.destroy(), title.destroy()) });
+    await playUltimateCutIn(this, this.L, this.fx, { name: e.name, color, mine, actor: view });
   }
 
   private async playUltimateHit(e: Extract<BattleEvent, { kind: 'ultimateHit' }>): Promise<void> {

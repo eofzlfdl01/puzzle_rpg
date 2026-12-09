@@ -102,7 +102,8 @@ export class CandleView {
 
   private setFraction(f: number): void {
     const h = Math.max(4, this.height * f);
-    this.wax.height = h;
+    // setSize를 써야 기준점(아래쪽)이 유지된 채 위에서부터 녹아내린다
+    this.wax.setSize(14, h);
     const y = this.top + this.height - h;
     this.flame.setPosition(this.wax.x, y).setVisible(true);
     this.glow.setPosition(this.wax.x, y - 8).setVisible(true);

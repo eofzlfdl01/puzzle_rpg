@@ -60,14 +60,16 @@ export class Fx {
   }
 
   /** 화면 가장자리가 붉게 물듦 */
-  vignette(color: number, ms = 600): void {
+  vignette(color: number, ms = 600, strength = 0.8): void {
     const { width, height } = this.scene.scale;
-    const g = this.scene.add.graphics().setDepth(80).setScrollFactor(0);
-    for (let i = 0; i < 10; i++) {
-      g.lineStyle(24, color, 0.09);
-      g.strokeRect(i * 12, i * 12, width - i * 24, height - i * 24);
-    }
-    this.scene.tweens.add({ targets: g, alpha: 0, duration: ms, ease: 'Quad.in', onComplete: () => g.destroy() });
+    const img = this.scene.add
+      .image(width / 2, height / 2, 'vignette')
+      .setDisplaySize(width * 1.1, height * 1.1)
+      .setTint(color)
+      .setAlpha(strength)
+      .setDepth(80)
+      .setScrollFactor(0);
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: ms, ease: 'Quad.in', onComplete: () => img.destroy() });
   }
 
   flash(color: number, ms = 120): void {

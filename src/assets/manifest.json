@@ -28,7 +28,8 @@
     "shard": { "file": "images/shard.png", "fallback": "fx:shard" },
     "slash": { "file": "images/slash.png", "fallback": "fx:slash" },
     "orb": { "file": "images/orb.png", "fallback": "fx:orb" },
-    "ring": { "file": "images/ring.png", "fallback": "fx:ring" }
+    "ring": { "file": "images/ring.png", "fallback": "fx:ring" },
+    "vignette": { "file": "images/vignette.png", "fallback": "fx:vignette" }
   },
   "sounds": {
     "sfx_swap": { "file": "sounds/swap.mp3", "fallback": "swap" },

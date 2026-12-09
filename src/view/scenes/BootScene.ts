@@ -20,8 +20,8 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const { width: W, height: H } = this.scale;
     const { rows, cols } = DEFAULT_CONFIG.balance.board;
-    // 노치·홈 바는 CSS(#game 위치)에서 이미 피했으므로 게임 안에서는 작은 여백만 둔다
-    const layout: Layout = computeLayout(W, H, 6, 0, rows, cols);
+    // 노치는 CSS(#game 위치)에서 피했고, 아래쪽 홈 바 자리는 작은 여백만 둔다
+    const layout: Layout = computeLayout(W, H, 6, 14, rows, cols);
     this.registry.set('layout', layout);
 
     for (const [key, entry] of Object.entries(IMAGES)) {

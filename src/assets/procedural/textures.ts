@@ -443,6 +443,21 @@ function drawFx(scene: Phaser.Scene, key: string, kind: string, L: Layout) {
         g.strokeCircle(64, 64, 54);
       });
       break;
+    case 'vignette': {
+      // 가운데는 투명, 가장자리로 갈수록 진해지는 원형 그라데이션 (흰색 → 쓸 때 색을 입힘)
+      if (scene.textures.exists(key)) scene.textures.remove(key);
+      const size = 256;
+      const tex = scene.textures.createCanvas(key, size, size)!;
+      const ctx = tex.getContext();
+      const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.22, size / 2, size / 2, size * 0.72);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.6, 'rgba(255,255,255,0.35)');
+      grad.addColorStop(1, 'rgba(255,255,255,1)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      tex.refresh();
+      break;
+    }
     case 'select': {
       const s = L.cell;
       draw(scene, key, s, s, (g) => {
