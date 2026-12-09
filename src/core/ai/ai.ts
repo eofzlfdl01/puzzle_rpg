@@ -108,7 +108,7 @@ export function predictIntent(battle: Battle, actor: Participant): Intent | null
         const ignore = eff.element === 'true' ? 1 : eff.element === 'magic' ? cfg.balance.damage.magicDefenseIgnore : 0;
         damage += mitigate(actor.stats[eff.stat] * eff.mult, target.stats.def, ignore, cfg.balance.damage) * (eff.hits ?? 1);
       } else if (eff.kind === 'shield') shield += Math.round(actor.stats[eff.stat] * eff.mult);
-      else heal += Math.round(actor.stats.maxHp * eff.pct);
+      else if (eff.kind === 'heal') heal += Math.round(actor.stats.maxHp * eff.pct);
     }
     return { kind: 'ultimate', name: ult.name, damage, shield, heal, extraTurn: false };
   }

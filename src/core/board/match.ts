@@ -51,9 +51,16 @@ function orientations(shape: Shape): Shape[] {
 
 const ORIENTED = new Map(ALL_SHAPES.map((name) => [name, orientations(BASE_SHAPES[name])]));
 
+interface Template {
+  name: string;
+  shape: Shape;
+}
+
 /** 큰 모양부터 고른다 (5 → 4 → 3) */
-function templatesFor(rule: MatchRule): Shape[] {
-  return rule.shapes.flatMap((name) => ORIENTED.get(name) ?? []).sort((a, b) => b.length - a.length);
+function templatesFor(rule: MatchRule): Template[] {
+  return rule.shapes
+    .flatMap((name) => (ORIENTED.get(name) ?? []).map((shape) => ({ name, shape })))
+    .sort((a, b) => b.shape.length - a.shape.length);
 }
 
 /** 한 번에 터지는 매치 하나 */
@@ -63,6 +70,8 @@ export interface MatchGroup {
   cells: Pos[];
   /** 그룹 안에서 가장 긴 일자 줄의 길이 */
   longestLine: number;
+  /** 모양 이름 (line3, square, L5 …) */
+  shape: string;
 }
 
 function fits(board: Board, shape: Shape, r0: number, c0: number): BlockType | null {
@@ -79,7 +88,7 @@ function fits(board: Board, shape: Shape, r0: number, c0: number): BlockType | n
 /** p 위치의 블록이 지금 어떤 모양의 일부로 터지는가 */
 export function hasMatchAt(board: Board, p: Pos, rule: MatchRule = DEFAULT_MATCH_RULE): boolean {
   if (!board.get(p)) return false;
-  for (const shape of templatesFor(rule)) {
+  for (const { shape } of templatesFor(rule)) {
     for (const [dr, dc] of shape) {
       if (fits(board, shape, p.r - dr, p.c - dc)) return true;
     }
@@ -109,7 +118,7 @@ export function findMatches(board: Board, rule: MatchRule = DEFAULT_MATCH_RULE):
   const used = new Set<number>();
   const groups: MatchGroup[] = [];
 
-  for (const shape of templatesFor(rule)) {
+  for (const { name, shape } of templatesFor(rule)) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const type = fits(board, shape, r, c);
@@ -122,6 +131,7 @@ export function findMatches(board: Board, rule: MatchRule = DEFAULT_MATCH_RULE):
           type,
           cells: sorted.map((k) => ({ r: Math.floor(k / cols), c: k % cols })),
           longestLine: longestLineIn(new Set(keys), cols),
+          shape: name,
         });
       }
     }

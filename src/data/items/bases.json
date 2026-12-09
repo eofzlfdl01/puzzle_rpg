@@ -1,0 +1,39 @@
+{
+  "_설명": "아이템 기본형. stats는 아이템 레벨 1 기준이고 레벨마다 balance.json items.statGrowth만큼 오름. class: 무기/왼손 종류 (모션·외형 결정). twoHanded: 양손무기(왼손 비워야 함). minIlvl: 이 레벨부터 드랍",
+  "rusty_sword": { "name": "녹슨 장검", "kind": "weapon", "class": "sword1h", "visual": "sword", "stats": { "atk": 8 }, "minIlvl": 1 },
+  "knight_sword": { "name": "기사의 장검", "kind": "weapon", "class": "sword1h", "visual": "knightsword", "stats": { "atk": 10, "critChance": 0.03 }, "minIlvl": 3 },
+  "heavy_greatsword": { "name": "무거운 대검", "kind": "weapon", "class": "greatsword", "twoHanded": true, "visual": "greatsword", "stats": { "atk": 15 }, "minIlvl": 1 },
+  "grave_axe": { "name": "무덤 도끼", "kind": "weapon", "class": "axe", "twoHanded": true, "visual": "axe", "stats": { "atk": 13, "critDamage": 0.2 }, "minIlvl": 2 },
+
+  "wooden_shield": { "name": "낡은 나무 방패", "kind": "offhand", "class": "shield", "visual": "shield", "stats": { "def": 6 }, "minIlvl": 1 },
+  "iron_shield": { "name": "철 방패", "kind": "offhand", "class": "shield", "visual": "ironshield", "stats": { "def": 9, "maxHp": 10 }, "minIlvl": 3 },
+  "tattered_grimoire": { "name": "해진 마도서", "kind": "offhand", "class": "grimoire", "visual": "grimoire", "stats": { "mag": 8 }, "minIlvl": 1 },
+  "bone_grimoire": { "name": "뼈 장정 마도서", "kind": "offhand", "class": "grimoire", "visual": "bonegrimoire", "stats": { "mag": 11 }, "minIlvl": 3 },
+
+  "cloth_hood": { "name": "천 두건", "kind": "helmet", "visual": "hood", "stats": { "def": 3 }, "minIlvl": 1 },
+  "iron_helm": { "name": "철 투구", "kind": "helmet", "visual": "helm", "stats": { "def": 6 }, "minIlvl": 2 },
+
+  "leather_armor": { "name": "가죽 갑옷", "kind": "armor", "visual": "leather", "stats": { "def": 5, "maxHp": 20 }, "minIlvl": 1 },
+  "chain_mail": { "name": "사슬 갑옷", "kind": "armor", "visual": "plate", "stats": { "def": 9, "maxHp": 15 }, "minIlvl": 2 },
+
+  "leather_gloves": { "name": "가죽 장갑", "kind": "gloves", "visual": "gloves", "stats": { "def": 2, "atk": 2 }, "minIlvl": 1 },
+  "iron_gauntlets": { "name": "철 건틀릿", "kind": "gloves", "visual": "gauntlets", "stats": { "def": 4, "atk": 3 }, "minIlvl": 3 },
+
+  "leather_boots": { "name": "가죽 장화", "kind": "boots", "visual": "boots", "stats": { "def": 2, "speed": 1 }, "minIlvl": 1 },
+  "iron_greaves": { "name": "철 각반", "kind": "boots", "visual": "greaves", "stats": { "def": 5 }, "minIlvl": 2 },
+
+  "bone_ring": { "name": "뼈 반지", "kind": "ring", "visual": "bonering", "stats": {}, "extraAffix": 1, "minIlvl": 1 },
+  "silver_ring": { "name": "은 반지", "kind": "ring", "visual": "silverring", "stats": { "maxHp": 10 }, "extraAffix": 1, "minIlvl": 2 },
+
+  "blood_pendant": { "name": "핏빛 펜던트", "kind": "necklace", "visual": "pendant_blood", "ultimate": "blood_oath", "stats": {}, "minIlvl": 1 },
+  "black_chalice": { "name": "검은 성배", "kind": "necklace", "visual": "pendant_chalice", "ultimate": "dark_burst", "stats": {}, "minIlvl": 1 },
+  "deadmans_rosary": { "name": "망자의 묵주", "kind": "necklace", "visual": "pendant_rosary", "ultimate": "dead_bulwark", "stats": {}, "minIlvl": 1 },
+  "broken_clock": { "name": "부서진 시계", "kind": "necklace", "visual": "pendant_clock", "ultimate": "time_stop", "stats": {}, "minIlvl": 2 },
+  "cursed_eye": { "name": "저주받은 눈", "kind": "necklace", "visual": "pendant_eye", "ultimate": "curse", "stats": {}, "minIlvl": 2 },
+  "soul_chain": { "name": "영혼의 사슬", "kind": "necklace", "visual": "pendant_chain", "ultimate": "soul_convert", "stats": {}, "minIlvl": 3 },
+
+  "gravekeeper_hood": { "name": "묘지기의 두건", "kind": "helmet", "visual": "gravehood", "stats": { "def": 5, "maxHp": 10 }, "minIlvl": 99 },
+  "gravekeeper_coat": { "name": "묘지기의 외투", "kind": "armor", "visual": "gravecoat", "stats": { "def": 8, "maxHp": 25 }, "minIlvl": 99 },
+  "gravekeeper_gloves": { "name": "묘지기의 장갑", "kind": "gloves", "visual": "gloves", "stats": { "def": 3, "atk": 3 }, "minIlvl": 99 },
+  "gravekeeper_boots": { "name": "묘지기의 장화", "kind": "boots", "visual": "boots", "stats": { "def": 3, "speed": 2 }, "minIlvl": 99 }
+}

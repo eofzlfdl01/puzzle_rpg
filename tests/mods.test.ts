@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { Board } from '../src/core/board/Board';
+import { Battle } from '../src/core/combat/Battle';
+import type { BattleEvent } from '../src/core/combat/events';
+import { makeParticipant, type BaseStats, type Mods } from '../src/core/combat/participant';
+import { DEFAULT_CONFIG } from '../src/core/config';
+
+const stats = (over: Partial<BaseStats> = {}): BaseStats => ({
+  maxHp: 1000,
+  atk: 10,
+  mag: 10,
+  def: 0,
+  speed: 10,
+  critChance: 0,
+  critDamage: 1.5,
+  lifesteal: 0,
+  ...over,
+});
+
+// 새 블록이 바로 터지지 않게 해서 결과를 예측 가능하게
+const cfg = structuredClone(DEFAULT_CONFIG);
+cfg.balance.board.refillAvoidMatch = 1;
+
+function setup(heroMods: Partial<Mods> = {}, enemyMods: Partial<Mods> = {}, ult = 'strike', hero: Partial<BaseStats> = {}) {
+  return new Battle({
+    seed: 7,
+    config: cfg,
+    participants: [
+      makeParticipant({ id: 'hero', name: 'h', team: 'player', stats: stats(hero), controller: 'local', visual: 'hero', mods: heroMods, ultimate: ult }),
+      makeParticipant({ id: 'e1', name: 'e', team: 'enemy', stats: stats(), controller: 'ai', visual: 'ghoul', mods: enemyMods, ai: { mistakeChance: 0, topN: 1 } }),
+    ],
+  });
+}
+const setBoard = (b: Battle, lines: string[]) => (b.board.cells = Board.fromLetters(lines).cells);
+const SWORD3 = ['SSDSKP', 'PKMPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS'];
+const move = { a: { r: 0, c: 2 }, b: { r: 0, c: 3 } };
+const firstDamage = (ev: BattleEvent[]) => {
+  const a = ev.find((e) => e.kind === 'action');
+  return a && a.kind === 'action' && a.results[0]?.kind === 'damage' ? a.results[0].amount : -1;
+};
+
+describe('퍼즐 연동 옵션', () => {
+  it('선제의 일격: 첫 효과 +50%', () => {
+    const base = setup();
+    setBoard(base, SWORD3);
+    base.beginTurn();
+    const plain = firstDamage(base.tryMove(move)!);
+
+    const b = setup({ firstStrike: 0.5 });
+    setBoard(b, SWORD3);
+    b.beginTurn();
+    expect(firstDamage(b.tryMove(move)!)).toBe(Math.round(plain * 1.5));
+  });
+
+  it('빠른 손: 남은 시간 1초당 효과 증가', () => {
+    const b = setup({ quickHands: 0.01 });
+    setBoard(b, SWORD3);
+    b.beginTurn();
+    expect(firstDamage(b.tryMove(move, { secondsLeft: 10 })!)).toBe(11); // 10 × 1.1
+  });
+
+  it('사각의 수호: ㅁ 모양으로 맞추면 쉴드', () => {
+    const b = setup({ squareGuard: 9 });
+    // (1,2)D ↔ (1,1)S → 2×2 S
+    setBoard(b, ['SSDKMP', 'SDSPMD', 'KPKDSM', 'MKPMPK', 'DMKSKD', 'PKDKPS']);
+    b.beginTurn();
+    const ev = b.tryMove({ a: { r: 1, c: 1 }, b: { r: 1, c: 2 } })!;
+    expect(ev).toContainEqual(expect.objectContaining({ kind: 'bonus', name: '사각의 수호' }));
+  });
+
+  it('이어지는 숨: 추가 턴에 필요한 매치 수 감소', () => {
+    expect(setup().extraTurnMatchesFor(setup().get('hero'))).toBe(6);
+    const b = setup({ extraTurnEase: 1 });
+    expect(b.extraTurnMatchesFor(b.get('hero'))).toBe(5);
+  });
+
+  it('가시: 맞으면 받은 피해 일부를 되돌림', () => {
+    const b = setup({}, { thorns: 0.5 });
+    setBoard(b, SWORD3);
+    b.beginTurn();
+    const ev = b.tryMove(move)!;
+    expect(ev).toContainEqual(expect.objectContaining({ kind: 'bonus', name: '가시' }));
+    expect(b.get('hero').hp).toBe(1000 - 5);
+  });
+
+  it('망령의 그릇: 시작 게이지', () => {
+    expect(setup({ soulVessel: 20 }).get('hero').gauge).toBe(20);
+  });
+
+  it('견제: 적이 게이지를 얻으면 나도', () => {
+    const b = setup({ denial: 5 });
+    // 적 차례에 적이 해골 매치
+    setBoard(b, ['KKDKSP', 'PSMPMD', 'SDPSKM', 'MPSDPS', 'DSMKMD', 'PMDSPK']);
+    b.beginTurn();
+    b.skipTurn();
+    b.beginTurn();
+    b.tryMove(move);
+    expect(b.get('e1').gauge).toBeGreaterThan(0);
+    expect(b.get('hero').gauge).toBe(5);
+  });
+
+  it('까마귀 깃털 장화: 느려도 항상 선공', () => {
+    const b = new Battle({
+      seed: 1,
+      participants: [
+        makeParticipant({ id: 'hero', name: 'h', team: 'player', stats: stats({ speed: 1 }), controller: 'local', visual: 'hero', mods: { alwaysFirst: 1 } }),
+        makeParticipant({ id: 'e1', name: 'e', team: 'enemy', stats: stats({ speed: 99 }), controller: 'ai', visual: 'ghoul' }),
+      ],
+    });
+    expect(b.active.id).toBe('hero');
+  });
+});
+
+describe('목걸이 필살기', () => {
+  it('시간 정지: 적의 다음 턴을 건너뜀', () => {
+    const b = setup({}, {}, 'time_stop');
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    const ev = b.useUltimate()!;
+    expect(ev).toContainEqual(expect.objectContaining({ kind: 'status', target: 'e1', status: 'stun' }));
+    b.skipTurn(); // 내 턴 끝
+    const enemyTurn = b.beginTurn();
+    expect(enemyTurn).toContainEqual({ kind: 'stunned', actor: 'e1' });
+    expect(b.active.id).toBe('hero'); // 바로 내 턴
+  });
+
+  it('저주: 적 공격력 35% 감소, 3턴 뒤 풀림', () => {
+    const b = setup({}, {}, 'curse');
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    b.useUltimate();
+    expect(b.get('e1').statuses[0]).toMatchObject({ kind: 'weaken', turns: 3 });
+    for (let i = 0; i < 3; i++) {
+      b.skipTurn(); // 내 턴
+      b.beginTurn();
+      b.skipTurn(); // 적 턴 (약화 1 감소)
+      b.beginTurn();
+    }
+    expect(b.get('e1').statuses).toHaveLength(0);
+  });
+
+  it('망자의 방벽: 큰 쉴드 + 받은 피해 반사', () => {
+    const b = setup({}, {}, 'dead_bulwark', { def: 10 });
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    b.useUltimate();
+    expect(b.get('hero').shield).toBe(50);
+    expect(b.get('hero').statuses[0]).toMatchObject({ kind: 'reflect' });
+  });
+
+  it('영혼 변환: 가장 많은 블록이 검으로 바뀌고 바로 터짐', () => {
+    const b = setup({}, {}, 'soul_convert');
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    const ev = b.useUltimate()!;
+    const conv = ev.find((e) => e.kind === 'convert');
+    expect(conv).toBeDefined();
+    expect(ev.some((e) => e.kind === 'cascade')).toBe(true);
+    expect(b.get('e1').hp).toBeLessThan(1000);
+    expect(b.active.id).toBe('hero'); // 턴 소모 없음
+  });
+
+  it('묘지기 4세트: 필살기 다음 첫 효과 2배', () => {
+    const plain = setup();
+    setBoard(plain, SWORD3);
+    plain.beginTurn();
+    const p = firstDamage(plain.tryMove(move)!);
+
+    const b = setup({ postUltDouble: 1 }, {}, 'strike');
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    b.useUltimate();
+    setBoard(b, SWORD3);
+    expect(firstDamage(b.tryMove(move)!)).toBe(p * 2);
+  });
+});

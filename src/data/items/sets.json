@@ -1,0 +1,12 @@
+{
+  "_설명": "세트: 챕터마다 하나, 해당 챕터 필드보스가 드랍. bonuses의 키는 착용 개수. stats/blocks/mods는 랜덤 옵션과 같은 이름",
+  "gravekeeper": {
+    "name": "묘지기 세트",
+    "chapter": 1,
+    "pieces": ["gravekeeper_hood", "gravekeeper_coat", "gravekeeper_gloves", "gravekeeper_boots"],
+    "bonuses": {
+      "2": { "text": "해골 블록 효과 +30%", "blocks": { "skull": 0.3 } },
+      "4": { "text": "필살기를 쓴 뒤 다음 첫 효과 2배", "mods": { "postUltDouble": 1 } }
+    }
+  }
+}

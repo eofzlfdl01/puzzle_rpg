@@ -6,11 +6,11 @@ import { findValidMoves, isValidMove, type Move } from '../board/moves';
 import { pushToChain, type ChainEntry } from '../chain';
 import { DEFAULT_CONFIG, type Element, type GameConfig, type UltimateDef } from '../config';
 import { Rng } from '../rng';
-import { BLOCK_TYPES, type Block, type BlockType, type Team } from '../types';
+import { BLOCK_TYPES, type Block, type BlockType, type Pos, type Team } from '../types';
 import { absorbWithShield, mitigate } from './damage';
 import { baseAmount, selectTargets } from './effects';
 import type { BattleEvent, CascadeGroupInfo, EffectResult } from './events';
-import { isAlive, type Participant } from './participant';
+import { isAlive, statusOf, type Participant, type Status } from './participant';
 
 export interface BattleSetup {
   /** 같은 시드 + 같은 수 목록 = 완전히 같은 전투 (리플레이·온라인 동기화 기반) */
@@ -25,11 +25,22 @@ export interface BattleSetup {
   config?: GameConfig;
 }
 
+/** 한 턴의 퍼즐 결과 (장비 옵션 판정에 쓰임) */
+interface TurnContext {
+  matchCount: number;
+  biggest: number;
+  squares: number;
+  hasMagic: boolean;
+  secondsLeft: number;
+  isExtra: boolean;
+}
+
 const teamRank = (t: Team) => (t === 'player' ? 0 : 1);
 
 /**
  * 전투 규칙 전체. 화면(Phaser)을 전혀 모른다.
  * 흐름: beginTurn() → [useUltimate()] → tryMove(move) 또는 skipTurn() → (다음 턴) beginTurn() ...
+ * beginTurn()이 turnEnd를 돌려주면 (기절 등) 그 턴은 이미 넘어간 것.
  */
 export class Battle {
   readonly cfg: GameConfig;
@@ -48,6 +59,8 @@ export class Battle {
   private readonly boardRng: Rng;
   private readonly combatRng: Rng;
   private readonly reportedDeaths = new Set<string>();
+  /** 묘지기 세트 4: 필살기 뒤 첫 효과 2배 대기 중인 참가자 */
+  private readonly postUltPending = new Set<string>();
 
   constructor(setup: BattleSetup) {
     this.cfg = setup.config ?? DEFAULT_CONFIG;
@@ -59,8 +72,16 @@ export class Battle {
     const { rows, cols } = this.cfg.balance.board;
     this.board = createInitialBoard(rows, cols, this.boardRng, this.cfg.balance.match);
     this.order = [...this.participants]
-      .sort((a, b) => b.stats.speed - a.stats.speed || teamRank(a.team) - teamRank(b.team))
+      .sort(
+        (a, b) =>
+          b.mods.alwaysFirst - a.mods.alwaysFirst || b.stats.speed - a.stats.speed || teamRank(a.team) - teamRank(b.team),
+      )
       .map((p) => p.id);
+    for (const p of this.participants) this.applyStartBonuses(p);
+  }
+
+  private applyStartBonuses(p: Participant) {
+    if (p.mods.soulVessel > 0) p.gauge = Math.min(this.cfg.balance.gauge.max, p.gauge + p.mods.soulVessel);
   }
 
   get rule(): MatchRule {
@@ -97,17 +118,59 @@ export class Battle {
     return !this.winner && p.id === this.active.id && p.gauge >= this.cfg.balance.gauge.max;
   }
 
+  /** 이 참가자가 추가 턴을 받으려면 필요한 매치 수 */
+  extraTurnMatchesFor(p: Participant): number {
+    return Math.max(2, this.cfg.balance.extraTurn.minMatchesPerTurn - p.mods.extraTurnEase);
+  }
+
+  // ───────────────────────── 턴 시작 ─────────────────────────
+
   beginTurn(): BattleEvent[] {
     const actor = this.active;
     const events: BattleEvent[] = [{ kind: 'turnStart', actor: actor.id, turn: this.turn, extra: this.isExtraTurn }];
-    // 쉴드는 "다음 상대 턴"까지만 유지 → 내 새 턴이 시작되면 사라진다 (추가 턴은 같은 턴의 연장)
-    if (!this.isExtraTurn && actor.shield > 0) {
-      actor.shield = 0;
-      events.push({ kind: 'shieldExpired', target: actor.id });
+    if (!this.isExtraTurn) {
+      // 반사는 "다음 상대 턴"까지만
+      this.expireStatus(actor, 'reflect', events);
+      // 철벽 반격: 남은 쉴드의 일부로 반격한 뒤 쉴드가 사라진다
+      if (actor.shield > 0 && actor.mods.ironRetort > 0) {
+        const target = this.opponentsOf(actor)[0];
+        if (target) {
+          const extra: BattleEvent[] = [];
+          const r = this.hit(actor, target, actor.shield * actor.mods.ironRetort, 'true', {}, extra, false);
+          events.push({ kind: 'bonus', actor: actor.id, name: '철벽 반격', results: [r] }, ...extra, ...this.checkDeaths());
+          if (this.winner) return events;
+        }
+      }
+      // 쉴드는 "다음 상대 턴"까지만 유지 → 내 새 턴이 시작되면 사라진다 (추가 턴은 같은 턴의 연장)
+      if (actor.shield > 0) {
+        actor.shield = 0;
+        events.push({ kind: 'shieldExpired', target: actor.id });
+      }
+      if (actor.mods.gaugePerTurn > 0) {
+        const r = this.gainGauge(actor, actor.mods.gaugePerTurn, events);
+        if (r) events.push({ kind: 'bonus', actor: actor.id, name: '해골 반지', results: [r] });
+      }
+      // 기절: 이번 턴을 건너뜀
+      const stun = statusOf(actor, 'stun');
+      if (stun) {
+        this.expireStatus(actor, 'stun', events);
+        events.push({ kind: 'stunned', actor: actor.id });
+        events.push(...this.endTurn(false));
+        return events;
+      }
     }
     this.ensureMovesExist(events);
     return events;
   }
+
+  private expireStatus(p: Participant, kind: Status['kind'], events: BattleEvent[]) {
+    const s = statusOf(p, kind);
+    if (!s) return;
+    p.statuses = p.statuses.filter((x) => x !== s);
+    events.push({ kind: 'statusEnd', target: p.id, status: kind });
+  }
+
+  // ───────────────────────── 필살기 ─────────────────────────
 
   /** 필살기 (게이지가 가득 찼을 때, 턴을 소모하지 않음). 쓸 수 없으면 null */
   useUltimate(): BattleEvent[] | null {
@@ -115,9 +178,10 @@ export class Battle {
     if (!this.canUseUltimate(actor)) return null;
     actor.gauge = 0;
     const ult = this.ultimateOf(actor);
+    const power = 1 + actor.mods.reaperScythe;
     const events: BattleEvent[] = [{ kind: 'ultimate', actor: actor.id, id: actor.ultimate, name: ult.name }];
-    const hit = (result: EffectResult) => {
-      events.push({ kind: 'ultimateHit', actor: actor.id, result });
+    const hit = (result: EffectResult, extra: BattleEvent[] = []) => {
+      events.push({ kind: 'ultimateHit', actor: actor.id, result }, ...extra);
       events.push(...this.checkDeaths()); // 쓰러지면 다음 적이 들어와 남은 타격을 받는다
     };
 
@@ -128,29 +192,71 @@ export class Battle {
           for (let h = 0; h < (eff.hits ?? 1) && !this.winner; h++) {
             const target = this.opponentsOf(actor)[0];
             if (!target) break;
-            hit(this.dealDamage(actor, target, actor.stats[eff.stat] * eff.mult, eff.element, eff.lifesteal ?? 0));
+            const extra: BattleEvent[] = [];
+            const r = this.hit(actor, target, actor.stats[eff.stat] * eff.mult * power, eff.element, { lifesteal: eff.lifesteal }, extra);
+            hit(r, extra);
           }
           break;
         }
         case 'shield': {
-          const amount = Math.round(actor.stats[eff.stat] * eff.mult);
+          const amount = Math.round(actor.stats[eff.stat] * eff.mult * power);
           actor.shield += amount;
           hit({ kind: 'shield', target: actor.id, amount, shield: actor.shield });
           break;
         }
         case 'heal': {
-          const heal = Math.min(Math.round(actor.stats.maxHp * eff.pct), actor.stats.maxHp - actor.hp);
+          const heal = Math.min(Math.round(actor.stats.maxHp * eff.pct * power), actor.stats.maxHp - actor.hp);
           actor.hp += heal;
           hit({ kind: 'heal', target: actor.id, amount: heal, hp: actor.hp });
           break;
         }
+        case 'status': {
+          const target = eff.target === 'self' ? actor : this.opponentsOf(actor)[0];
+          if (!target) break;
+          target.statuses = target.statuses.filter((s) => s.kind !== eff.status);
+          target.statuses.push({ kind: eff.status, turns: eff.turns, value: eff.value });
+          events.push({ kind: 'status', target: target.id, status: eff.status, turns: eff.turns, value: eff.value });
+          break;
+        }
+        case 'convert': {
+          const from = this.mostCommonType(eff.to);
+          if (!from) break;
+          for (let r = 0; r < this.board.rows; r++) {
+            for (let c = 0; c < this.board.cols; c++) {
+              if (this.board.cells[r][c]?.type === from) this.board.cells[r][c] = this.board.newBlock(eff.to);
+            }
+          }
+          events.push({ kind: 'convert', from, to: eff.to, cells: this.snapshot() });
+          // 바뀐 블록으로 생긴 매치는 바로 터지고 줄이 실행된다 (추가 턴 없음)
+          events.push(...this.resolveAndExecute(actor, [], 0).events);
+          this.ensureMovesExist(events);
+          break;
+        }
       }
     }
+    if (actor.mods.postUltDouble > 0) this.postUltPending.add(actor.id);
     return events;
   }
 
-  /** 유효하지 않은 수면 null (화면에서 되돌리기 연출) */
-  tryMove(move: Move): BattleEvent[] | null {
+  private mostCommonType(except: BlockType): BlockType | null {
+    const counts = new Map<BlockType, number>();
+    for (const row of this.board.cells) for (const b of row) if (b && b.type !== except) counts.set(b.type, (counts.get(b.type) ?? 0) + 1);
+    let best: BlockType | null = null;
+    for (const t of BLOCK_TYPES) if ((counts.get(t) ?? 0) > (best ? counts.get(best)! : 0)) best = t;
+    return best;
+  }
+
+  private snapshot() {
+    return this.board.cells.map((row) => row.map((c) => (c ? { ...c } : null)));
+  }
+
+  // ───────────────────────── 퍼즐 이동 ─────────────────────────
+
+  /**
+   * 유효하지 않은 수면 null (화면에서 되돌리기 연출).
+   * secondsLeft: 남은 제한 시간 ("빠른 손" 옵션용)
+   */
+  tryMove(move: Move, opts: { secondsLeft?: number } = {}): BattleEvent[] | null {
     if (this.winner || !isValidMove(this.board, move, this.rule)) return null;
     const actor = this.active;
     const events: BattleEvent[] = [];
@@ -159,27 +265,35 @@ export class Battle {
     this.board.swap(move.a, move.b);
     events.push({ kind: 'swap', move, ids });
 
-    const steps = resolveCascades(this.board, this.refill, [move.a, move.b], this.rule);
+    const { events: ev, ctx } = this.resolveAndExecute(actor, [move.a, move.b], opts.secondsLeft ?? 0);
+    events.push(...ev);
+
+    const et = this.cfg.balance.extraTurn;
+    const earned = ctx.biggest >= et.minGroupSize || ctx.matchCount >= this.extraTurnMatchesFor(actor);
+    events.push(...this.endTurn(earned));
+    return events;
+  }
+
+  /** 연쇄를 끝까지 풀고, 쌓인 합체 줄을 실행 */
+  private resolveAndExecute(actor: Participant, priority: Pos[], secondsLeft: number) {
+    const events: BattleEvent[] = [];
+    const steps = resolveCascades(this.board, this.refill, priority, this.rule);
     const chain: ChainEntry[] = [];
-    let matchCount = 0;
-    let biggest = 0;
+    const ctx: TurnContext = { matchCount: 0, biggest: 0, squares: 0, hasMagic: false, secondsLeft, isExtra: this.isExtraTurn };
     for (const step of steps) {
       const groups: CascadeGroupInfo[] = step.groups.map((group) => {
         const merges = pushToChain(chain, group.type, this.maxTier);
-        matchCount++;
-        biggest = Math.max(biggest, group.cells.length);
+        ctx.matchCount++;
+        ctx.biggest = Math.max(ctx.biggest, group.cells.length);
+        if (group.shape === 'square') ctx.squares++;
+        if (group.type === 'magic') ctx.hasMagic = true;
         return { group, merges, chain: chain.map((e) => ({ ...e })) };
       });
       events.push({ kind: 'cascade', groups, falls: step.falls, spawns: step.spawns });
     }
     this.ensureMovesExist(events);
-
-    events.push(...this.executeChain(actor, chain));
-
-    const et = this.cfg.balance.extraTurn;
-    const earned = biggest >= et.minGroupSize || matchCount >= et.minMatchesPerTurn;
-    events.push(...this.endTurn(earned));
-    return events;
+    events.push(...this.executeChain(actor, chain, ctx));
+    return { events, ctx };
   }
 
   /**
@@ -208,32 +322,94 @@ export class Battle {
   private ensureMovesExist(events: BattleEvent[]): void {
     if (findValidMoves(this.board, this.rule).length > 0) return;
     shuffleBoard(this.board, this.boardRng, this.rule);
-    events.push({ kind: 'shuffle', cells: this.board.cells.map((row) => row.map((c) => (c ? { ...c } : null))) });
+    events.push({ kind: 'shuffle', cells: this.snapshot() });
   }
 
-  /** 방어·치명타·쉴드·흡혈을 적용해 피해를 준다 */
-  private dealDamage(actor: Participant, t: Participant, raw: number, element: Element, extraLifesteal = 0): EffectResult {
+  // ───────────────────────── 피해·게이지 ─────────────────────────
+
+  /**
+   * 방어·치명타·쉴드·흡혈·약화를 적용해 피해를 준다.
+   * 맞은 쪽의 반응(가시, 반사, 쉴드 파괴 시 게이지 등)은 extra에 추가 이벤트로 쌓는다.
+   */
+  private hit(
+    actor: Participant,
+    t: Participant,
+    raw: number,
+    element: Element,
+    opts: { lifesteal?: number; defMult?: number },
+    extra: BattleEvent[],
+    reactions = true,
+  ): EffectResult {
     const dmgCfg = this.cfg.balance.damage;
+    const weaken = statusOf(actor, 'weaken');
+    if (weaken) raw *= 1 - weaken.value;
     const ignore = element === 'true' ? 1 : element === 'magic' ? dmgCfg.magicDefenseIgnore : 0;
-    let dmg = mitigate(raw, t.stats.def, ignore, dmgCfg);
-    dmg = Math.max(dmgCfg.minDamage, Math.round(dmg * (1 - t.stats.damageTakenReduction)));
+    let dmg = mitigate(raw, t.stats.def * (opts.defMult ?? 1), ignore, dmgCfg);
+    let taken = 1 - t.stats.damageTakenReduction;
+    if (element === 'magic') taken *= 1 - t.stats.magicResist;
+    dmg = Math.max(dmgCfg.minDamage, Math.round(dmg * taken));
     const crit = this.combatRng.chance(actor.stats.critChance);
     if (crit) dmg = Math.round(dmg * actor.stats.critDamage);
+    const hadShield = t.shield > 0;
     const { absorbed, toHp, shieldLeft } = absorbWithShield(dmg, t.shield);
     t.shield = shieldLeft;
     t.hp = Math.max(0, t.hp - toHp);
     const result: EffectResult = { kind: 'damage', target: t.id, amount: dmg, absorbed, crit, hp: t.hp, shield: t.shield };
-    const ls = actor.stats.lifesteal + extraLifesteal;
+    const ls = actor.stats.lifesteal + (opts.lifesteal ?? 0);
     if (ls > 0 && toHp > 0) {
       const heal = Math.min(Math.round(toHp * ls), actor.stats.maxHp - actor.hp);
       actor.hp += heal;
       result.lifesteal = { actor: actor.id, amount: heal, hp: actor.hp };
     }
+    if (!reactions) return result;
+
+    if (crit && actor.mods.critGauge > 0) {
+      const g = this.gainGauge(actor, actor.mods.critGauge, extra);
+      if (g) extra.push({ kind: 'bonus', actor: actor.id, name: '구울 송곳니', results: [g] });
+    }
+    if (hadShield && t.shield === 0 && t.mods.shieldBreakGauge > 0) {
+      const g = this.gainGauge(t, t.mods.shieldBreakGauge, extra);
+      if (g) extra.push({ kind: 'bonus', actor: t.id, name: '묘비 방패', results: [g] });
+    }
+    // 가시(장비) + 반사(망자의 방벽): 받은 피해의 일부를 되돌려준다
+    const reflectRate = t.mods.thorns + (statusOf(t, 'reflect')?.value ?? 0);
+    if (reflectRate > 0 && toHp > 0 && isAlive(actor)) {
+      const back = Math.max(1, Math.round(toHp * reflectRate));
+      actor.hp = Math.max(0, actor.hp - back);
+      extra.push({
+        kind: 'bonus',
+        actor: t.id,
+        name: statusOf(t, 'reflect') ? '반사' : '가시',
+        results: [{ kind: 'damage', target: actor.id, amount: back, absorbed: 0, crit: false, hp: actor.hp, shield: actor.shield }],
+      });
+    }
     return result;
   }
 
-  private executeChain(actor: Participant, chain: ChainEntry[]): BattleEvent[] {
+  /** 해골 게이지 획득 (상대의 "견제" 옵션 반응 포함) */
+  private gainGauge(p: Participant, amount: number, extra: BattleEvent[]): EffectResult | null {
+    const max = this.cfg.balance.gauge.max;
+    const gain = Math.min(Math.round(amount), max - p.gauge);
+    if (gain <= 0) return null;
+    p.gauge += gain;
+    for (const o of this.participants.filter((x) => x.team !== p.team && isAlive(x) && x.mods.denial > 0)) {
+      const g = Math.min(o.mods.denial, max - o.gauge);
+      if (g <= 0) continue;
+      o.gauge += g;
+      extra.push({ kind: 'bonus', actor: o.id, name: '견제', results: [{ kind: 'gauge', target: o.id, amount: g, gauge: o.gauge }] });
+    }
+    return { kind: 'gauge', target: p.id, amount: gain, gauge: p.gauge };
+  }
+
+  // ───────────────────────── 합체 줄 실행 ─────────────────────────
+
+  private executeChain(actor: Participant, chain: ChainEntry[], ctx: TurnContext): BattleEvent[] {
     const events: BattleEvent[] = [{ kind: 'chainStart', actor: actor.id, chain: chain.map((e) => ({ ...e })) }];
+    const m = actor.mods;
+    // 턴 전체에 걸리는 보너스
+    const turnBonus =
+      m.chainMomentum * Math.max(0, ctx.matchCount - 1) + m.quickHands * ctx.secondsLeft + (ctx.biggest >= 5 ? m.perfectShape : 0);
+    const rift = ctx.hasMagic && m.arcaneRift > 0 ? 1 - m.arcaneRift : 1;
 
     chain.forEach((entry, index) => {
       if (this.winner) return;
@@ -241,41 +417,91 @@ export class Battle {
       // 오버킬 이월: 앞의 적이 쓰러지면 checkDeaths()에서 다음 적이 들어오고, 남은 공격은 그 적을 노린다
       const targets = selectTargets(actor, this.participants, def.target, this.combatRng);
       const results: EffectResult[] = [];
+      const extra: BattleEvent[] = [];
+
+      let mult = 1 + turnBonus;
+      if (entry.tier >= 2) mult += m.mergeMastery;
+      if (entry.tier >= this.maxTier) mult += m.executioner;
+      if (index === 0) {
+        mult += m.firstStrike;
+        if (ctx.isExtra) mult += m.extraTurnFury;
+        if (this.postUltPending.delete(actor.id)) mult += 1; // 2배
+      }
+      if (entry.type === 'sword' && actor.hp < actor.stats.maxHp * 0.5) mult += m.bloodlust;
 
       for (const t of targets) {
-        const amount = baseAmount(actor, t, entry, this.cfg);
+        const amount = baseAmount(actor, t, entry, this.cfg) * mult;
         switch (def.effect) {
           case 'physical':
-          case 'magic':
-            results.push(this.dealDamage(actor, t, amount, def.effect));
+          case 'magic': {
+            results.push(this.hit(actor, t, amount, def.effect, { defMult: rift }, extra));
+            // 망자의 장검: 처형 시 최대 체력 비례 추가 피해
+            if (entry.type === 'sword' && entry.tier >= this.maxTier && m.executeMaxHpPct > 0 && isAlive(t)) {
+              const r = this.hit(actor, t, t.stats.maxHp * m.executeMaxHpPct, 'true', {}, extra, false);
+              extra.unshift({ kind: 'bonus', actor: actor.id, name: '망자의 일격', results: [r] });
+            }
+            // 달빛 마도서: 2단계 이상 마법은 한 번 더
+            if (def.effect === 'magic' && entry.tier >= 2 && m.magicEcho > 0 && isAlive(t)) {
+              const r = this.hit(actor, t, amount * m.magicEcho, 'magic', { defMult: rift }, extra);
+              extra.unshift({ kind: 'bonus', actor: actor.id, name: '메아리', results: [r] });
+            }
+            // 원혼 흡수
+            if (entry.type === 'sword' && m.soulSiphon > 0 && this.combatRng.chance(m.soulSiphon)) {
+              const g = this.gainGauge(actor, 5, extra);
+              if (g) extra.push({ kind: 'bonus', actor: actor.id, name: '원혼 흡수', results: [g] });
+            }
             break;
-          case 'shield':
-            t.shield += amount;
-            results.push({ kind: 'shield', target: t.id, amount, shield: t.shield });
+          }
+          case 'shield': {
+            const amt = Math.round(amount);
+            t.shield += amt;
+            results.push({ kind: 'shield', target: t.id, amount: amt, shield: t.shield });
+            // 방패 밀치기
+            const foe = this.opponentsOf(actor)[0];
+            if (entry.tier >= 2 && m.shieldBash > 0 && foe) {
+              const r = this.hit(actor, foe, amt * m.shieldBash, 'physical', {}, extra);
+              extra.unshift({ kind: 'bonus', actor: actor.id, name: '방패 밀치기', results: [r] });
+            }
             break;
+          }
           case 'heal': {
-            const heal = Math.min(amount, t.stats.maxHp - t.hp);
+            const want = Math.round(amount);
+            const heal = Math.min(want, t.stats.maxHp - t.hp);
             t.hp += heal;
             results.push({ kind: 'heal', target: t.id, amount: heal, hp: t.hp });
+            // 넘치는 생명: 넘친 회복량을 쉴드로
+            if (want > heal && m.overheal > 0) {
+              const s = Math.round((want - heal) * m.overheal);
+              t.shield += s;
+              extra.push({ kind: 'bonus', actor: actor.id, name: '넘치는 생명', results: [{ kind: 'shield', target: t.id, amount: s, shield: t.shield }] });
+            }
             break;
           }
           case 'gauge': {
-            const max = this.cfg.balance.gauge.max;
-            const gain = Math.min(amount, max - t.gauge);
-            t.gauge += gain;
-            results.push({ kind: 'gauge', target: t.id, amount: gain, gauge: t.gauge });
+            const g = this.gainGauge(t, amount, extra);
+            results.push(g ?? { kind: 'gauge', target: t.id, amount: 0, gauge: t.gauge });
             break;
           }
         }
       }
 
       events.push({ kind: 'action', actor: actor.id, index, entry: { ...entry }, name: this.tierName(entry), results });
+      events.push(...extra);
       events.push(...this.checkDeaths());
     });
+
+    // 사각의 수호: ㅁ 모양 하나당 쉴드
+    if (!this.winner && ctx.squares > 0 && m.squareGuard > 0) {
+      const s = Math.round(ctx.squares * m.squareGuard);
+      actor.shield += s;
+      events.push({ kind: 'bonus', actor: actor.id, name: '사각의 수호', results: [{ kind: 'shield', target: actor.id, amount: s, shield: actor.shield }] });
+    }
 
     events.push({ kind: 'chainEnd', actor: actor.id });
     return events;
   }
+
+  // ───────────────────────── 사망·턴 종료 ─────────────────────────
 
   private checkDeaths(): BattleEvent[] {
     const events: BattleEvent[] = [];
@@ -288,6 +514,7 @@ export class Battle {
         const next = this.reserves.shift()!;
         this.participants.push(next);
         this.order[this.order.indexOf(p.id)] = next.id;
+        this.applyStartBonuses(next);
         events.push({ kind: 'enemyEnter', id: next.id, replaced: p.id, remaining: this.reserves.length });
       }
     }
@@ -308,12 +535,18 @@ export class Battle {
       this.isExtraTurn = true;
       return [{ kind: 'extraTurn', actor: actor.id }];
     }
+    const events: BattleEvent[] = [];
+    // 약화는 걸린 쪽의 턴이 끝날 때마다 1씩 줄어듦
+    const weaken = statusOf(actor, 'weaken');
+    if (weaken && --weaken.turns <= 0) this.expireStatus(actor, 'weaken', events);
+
     this.isExtraTurn = false;
     this.extraTurnsThisTurn = 0;
     do {
       this.ptr = (this.ptr + 1) % this.order.length;
     } while (!isAlive(this.active));
     this.turn++;
-    return [{ kind: 'turnEnd', next: this.active.id }];
+    events.push({ kind: 'turnEnd', next: this.active.id });
+    return events;
   }
 }

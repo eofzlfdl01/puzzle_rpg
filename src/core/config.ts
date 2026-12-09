@@ -29,8 +29,11 @@ export type StatKey = 'atk' | 'mag' | 'def';
 export type UltimateEffect =
   | { kind: 'damage'; element: Element; stat: StatKey; mult: number; hits?: number; lifesteal?: number }
   | { kind: 'shield'; stat: StatKey; mult: number }
-  | { kind: 'heal'; pct: number };
-// TODO(3단계): 목걸이 필살기 — 턴 건너뛰기, 저주(공격력 감소), 반사, 블록 변환
+  | { kind: 'heal'; pct: number }
+  /** stun: 상대의 다음 턴 건너뛰기 / weaken: 공격력 value만큼 감소 / reflect: 받은 피해의 value를 되돌림 */
+  | { kind: 'status'; status: 'stun' | 'weaken' | 'reflect'; target: 'enemy' | 'self'; turns: number; value: number }
+  /** 보드에서 가장 많은 블록 종류를 to로 바꾸고 바로 터뜨림 */
+  | { kind: 'convert'; to: BlockType };
 
 export interface UltimateDef {
   name: string;
@@ -48,6 +51,8 @@ export interface BalanceConfig {
   /** 한 덩어리가 minGroupSize개 이상이거나, 한 턴에 매치가 minMatchesPerTurn번 이상이면 추가 턴 */
   extraTurn: { minGroupSize: number; minMatchesPerTurn: number; maxPerTurn: number };
   timer: { baseSeconds: number; heartbeatSeconds: number };
+  items: { statGrowth: number; affixCount: Record<'normal' | 'rare' | 'unique' | 'set', [number, number]>; bagSize: number };
+  stage: { fullHealOnStageStart: boolean; deathGoldLossRate: number; keepItemsOnDeath: boolean };
   ai: { extraTurnValue: number; killBonus: number };
   timing: { aiPickMs: number };
 }

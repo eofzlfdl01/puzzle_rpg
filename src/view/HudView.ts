@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Intent } from '../core/ai/ai';
-import type { Participant } from '../core/combat/participant';
+import type { Participant, Status } from '../core/combat/participant';
 import type { Layout } from './layout';
 import { COLORS, FONT, FONT_SERIF } from './theme';
 
@@ -60,6 +60,7 @@ interface Panel {
   shield: Phaser.GameObjects.Container;
   shieldText: Phaser.GameObjects.Text;
   gaugeFill: Bar;
+  statusText: Phaser.GameObjects.Text;
   marker: Phaser.GameObjects.Text;
   right: boolean;
   maxHp: number;
@@ -84,7 +85,7 @@ export class HudView {
       this.panels.set(p.id, this.makePanel(p, p.team === 'player' ? 22 : L.W - 22, y, p.team !== 'player'));
     }
     this.intentText = scene.add
-      .text(L.W - 22, y + 96, '', {
+      .text(L.W - 22, y + 112, '', {
         fontFamily: FONT,
         fontSize: '19px',
         color: '#ffb0a0',
@@ -127,6 +128,10 @@ export class HudView {
     const gaugeFill = new Bar(s, s.add.rectangle(gxBar, gy, GAUGE_W, 10, COLORS.gauge), GAUGE_W, right);
     gaugeFill.set(0);
 
+    const statusText = s.add
+      .text(x, gy + 16, '', { fontFamily: FONT, fontSize: '18px', color: '#d0a8ff', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(ox, 0);
+
     const shieldX = right ? bx - 18 : bx + BAR_W + 18;
     const icon = s.add.graphics();
     icon.fillStyle(COLORS.shield, 1);
@@ -145,7 +150,7 @@ export class HudView {
       .setOrigin(0.5);
     const shield = s.add.container(shieldX, hy + HP_H / 2, [icon, shieldText]).setVisible(false);
 
-    const panel: Panel = { name, hpFill, hpGhost, hpText, shield, shieldText, gaugeFill, marker, right, maxHp: p.stats.maxHp, x };
+    const panel: Panel = { name, hpFill, hpGhost, hpText, shield, shieldText, gaugeFill, statusText, marker, right, maxHp: p.stats.maxHp, x };
     this.setName(panel, p.name);
     this.setHp(p.id, p.hp, p.stats.maxHp, true, panel);
     this.setGauge(p.id, p.gauge, panel);
@@ -167,6 +172,15 @@ export class HudView {
     this.setHp(p.id, p.hp, p.stats.maxHp, false, panel);
     this.setShield(p.id, p.shield);
     this.setGauge(p.id, p.gauge, panel);
+    this.setStatuses(p.id, p.statuses);
+  }
+
+  /** 상태 이상 표시: 기절 · 약화(3) · 반사 */
+  setStatuses(id: string, statuses: Status[]): void {
+    const panel = this.panels.get(id);
+    if (!panel) return;
+    const names: Record<Status['kind'], string> = { stun: '기절', weaken: '약화', reflect: '반사' };
+    panel.statusText.setText(statuses.map((s) => (s.kind === 'weaken' ? `${names[s.kind]}(${s.turns})` : names[s.kind])).join(' · '));
   }
 
   setWave(current: number, total: number): void {

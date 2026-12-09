@@ -7,7 +7,9 @@ import { describe, it } from 'vitest';
 import { chooseMove } from '../src/core/ai/ai';
 import { Battle } from '../src/core/combat/Battle';
 import type { BattleEvent } from '../src/core/combat/events';
-import { ENCOUNTERS, MONSTERS, makeHero, makeMonster } from '../src/core/data';
+import { DEFAULT_CONFIG } from '../src/core/config';
+import { ENCOUNTERS, HERO, MONSTERS, makeHero, makeMonster } from '../src/core/data';
+import { buildHero, starterEquipment } from '../src/core/items/equip';
 
 interface Stats {
   wins: number;
@@ -24,7 +26,8 @@ interface Stats {
 function simulate(waves: string[], N = 300): Stats {
   const s: Stats = { wins: 0, heroTurns: 0, hpLeft: 0, moves: 0, matches: 0, maxMatches: 0, extra: 0, heroUlts: 0, enemyUlts: 0 };
   for (let seed = 1; seed <= N; seed++) {
-    const hero = makeHero();
+    // 처음 시작 장비(녹슨 장검 + 낡은 나무 방패)를 낀 주인공
+    const hero = makeHero(buildHero(HERO.stats, HERO.ultimate, starterEquipment(), DEFAULT_CONFIG.balance.items));
     hero.ai = { mistakeChance: 0.35, topN: 3 };
     const mons = waves.map((k, i) => makeMonster(k, i));
     const battle = new Battle({ seed, participants: [hero, mons[0]], reserves: mons.slice(1) });

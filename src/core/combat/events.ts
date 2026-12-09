@@ -1,7 +1,7 @@
 import type { CascadeStep, ClearedGroup } from '../board/cascade';
 import type { Move } from '../board/moves';
 import type { ChainEntry } from '../chain';
-import type { Cell, Team } from '../types';
+import type { BlockType, Cell, Team } from '../types';
 
 /** 전투 로직이 만들어내는 사건들. 화면은 이 목록을 순서대로 재생만 한다. */
 export type EffectResult =
@@ -42,6 +42,14 @@ export type BattleEvent =
   | { kind: 'ultimate'; actor: string; id: string; name: string }
   /** 필살기의 효과 하나 (여러 번 때리면 여러 개, 사이에 적 교체가 끼어들 수 있음) */
   | { kind: 'ultimateHit'; actor: string; result: EffectResult }
+  /** 장비 옵션·유니크 효과로 생긴 추가 효과 (이름과 결과) */
+  | { kind: 'bonus'; actor: string; name: string; results: EffectResult[] }
+  | { kind: 'status'; target: string; status: 'stun' | 'weaken' | 'reflect'; turns: number; value: number }
+  | { kind: 'statusEnd'; target: string; status: 'stun' | 'weaken' | 'reflect' }
+  /** 기절: 이번 턴을 건너뜀 */
+  | { kind: 'stunned'; actor: string }
+  /** 영혼 변환: 보드의 from 블록이 모두 to로 바뀜 */
+  | { kind: 'convert'; from: BlockType; to: BlockType; cells: Cell[][] }
   | { kind: 'death'; target: string }
   /** 연전: 쓰러진 적 대신 다음 적이 등장 (오버킬 이월 시 남은 공격은 이 적에게) */
   | { kind: 'enemyEnter'; id: string; replaced: string; remaining: number }

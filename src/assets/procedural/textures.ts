@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { BlockType } from '../../core/types';
 import type { Layout } from '../../view/layout';
 import { BLOCK_COLORS, COLORS, darken, lerpColor, lighten } from '../../view/theme';
+import { generateEquipment } from './equipment';
 
 /**
  * 매니페스트의 fallback 이름 → 코드로 그린 임시 텍스처.
@@ -181,39 +182,6 @@ function drawHeroPart(scene: Phaser.Scene, key: string, part: string) {
         g.lineBetween(19, 6, 19, 58);
       });
       break;
-  }
-}
-
-function drawWeapon(scene: Phaser.Scene, key: string, kind: string) {
-  if (kind === 'sword') {
-    draw(scene, key, 30, 140, (g) => {
-      poly(g, [[15, 0], [21, 10], [21, 96], [9, 96], [9, 10]], 0x1b1924);
-      g.lineStyle(2, 0xb8bdd6, 0.85);
-      g.lineBetween(19, 10, 19, 94);
-      g.lineStyle(1, 0x6d7290, 0.8);
-      g.lineBetween(15, 2, 15, 94);
-      g.fillStyle(0x2a2436, 1);
-      g.fillRect(2, 96, 26, 7);
-      g.fillStyle(SIL, 1);
-      g.fillRect(12, 103, 6, 21);
-      g.fillStyle(0x2a2436, 1);
-      g.fillCircle(15, 128, 5);
-    });
-  }
-}
-
-function drawOffhand(scene: Phaser.Scene, key: string, kind: string) {
-  if (kind === 'shield') {
-    const shape: Pt[] = [[4, 4], [60, 4], [60, 40], [32, 78], [4, 40]];
-    draw(scene, key, 64, 82, (g) => {
-      poly(g, shape, 0x14111c);
-      outline(g, shape, 0x6a5a88, 0.9, 3);
-      g.fillStyle(0x2a2236, 1);
-      g.fillCircle(32, 32, 9);
-      g.lineStyle(2, 0x6a5a88, 0.6);
-      g.lineBetween(32, 10, 32, 66);
-      g.lineBetween(10, 32, 54, 32);
-    });
   }
 }
 
@@ -474,15 +442,12 @@ function drawFx(scene: Phaser.Scene, key: string, kind: string, L: Layout) {
 /** fallback 이름(예: "block:sword")에 맞는 텍스처를 그린다 */
 export function generateProcedural(scene: Phaser.Scene, key: string, fallback: string, layout: Layout): void {
   const [group, name] = fallback.split(':');
+  if (generateEquipment(scene, key, group, name)) return;
   switch (group) {
     case 'block':
       return drawBlock(scene, key, name as BlockType, layout.cell - 6);
     case 'hero':
       return drawHeroPart(scene, key, name);
-    case 'weapon':
-      return drawWeapon(scene, key, name);
-    case 'offhand':
-      return drawOffhand(scene, key, name);
     case 'monster':
       if (name === 'skeleton') return drawSkeleton(scene, key);
       if (name === 'crow') return drawCrow(scene, key);

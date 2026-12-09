@@ -1,5 +1,38 @@
 {
-  "_설명": "필살기. effects를 순서대로 실행. damage: stat(atk/mag) × mult, element(physical/magic/true=방어 무시), hits(여러 번), lifesteal(준 피해 중 회복 비율). shield: stat × mult. heal: 최대 체력 × pct.",
+  "_설명": "필살기. effects를 순서대로 실행. damage: stat(atk/mag) × mult, element(physical/magic/true=방어 무시), hits(여러 번), lifesteal(준 피해 중 회복 비율). shield: stat × mult. heal: 최대 체력 × pct. status: stun(턴 건너뛰기)/weaken(공격력 감소)/reflect(받은 피해 반사), target enemy/self, turns, value. convert: 보드에서 가장 많은 블록 종류를 to로 바꾸고 바로 터뜨림",
+  "blood_oath": {
+    "name": "피의 맹세",
+    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 3.5, "lifesteal": 1.0 }]
+  },
+  "dark_burst": {
+    "name": "암흑 폭발",
+    "effects": [{ "kind": "damage", "element": "true", "stat": "mag", "mult": 3.2 }]
+  },
+  "dead_bulwark": {
+    "name": "망자의 방벽",
+    "effects": [
+      { "kind": "shield", "stat": "def", "mult": 5 },
+      { "kind": "status", "status": "reflect", "target": "self", "turns": 1, "value": 0.4 }
+    ]
+  },
+  "time_stop": {
+    "name": "시간 정지",
+    "effects": [
+      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 1.0 },
+      { "kind": "status", "status": "stun", "target": "enemy", "turns": 1, "value": 1 }
+    ]
+  },
+  "curse": {
+    "name": "저주",
+    "effects": [
+      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 1.2 },
+      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 3, "value": 0.35 }
+    ]
+  },
+  "soul_convert": {
+    "name": "영혼 변환",
+    "effects": [{ "kind": "convert", "to": "sword" }]
+  },
   "strike": {
     "name": "일격",
     "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 3.0 }]

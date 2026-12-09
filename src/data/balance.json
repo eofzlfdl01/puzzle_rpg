@@ -34,6 +34,11 @@
   "timing": {
     "aiPickMs": 1000
   },
+  "items": {
+    "statGrowth": 0.12,
+    "affixCount": { "normal": [0, 1], "rare": [2, 2], "unique": [3, 3], "set": [2, 2] },
+    "bagSize": 20
+  },
   "stage": {
     "fullHealOnStageStart": true,
     "deathGoldLossRate": 0.5,

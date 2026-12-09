@@ -1,0 +1,39 @@
+{
+  "_설명": "유니크: 정해진 기본형 + 랜덤 옵션 3개 + 고유 효과(effect.key는 전투 효과, value는 수치)",
+  "deadmans_blade": {
+    "name": "망자의 장검",
+    "base": "rusty_sword",
+    "text": "검 4단계(처형) 시 적 최대 체력의 {v} 추가 피해",
+    "effect": { "key": "executeMaxHpPct", "value": 0.1, "format": "pct" }
+  },
+  "tombstone_shield": {
+    "name": "묘비 방패",
+    "base": "wooden_shield",
+    "text": "내 쉴드가 깨질 때 해골 게이지 +{v}",
+    "effect": { "key": "shieldBreakGauge", "value": 20, "format": "flat" }
+  },
+  "ghoul_fang": {
+    "name": "구울 송곳니 도끼",
+    "base": "grave_axe",
+    "text": "치명타가 나면 해골 게이지 +{v}",
+    "effect": { "key": "critGauge", "value": 10, "format": "flat" }
+  },
+  "moonlit_grimoire": {
+    "name": "달빛 마도서",
+    "base": "tattered_grimoire",
+    "text": "2단계 이상 마법은 한 번 더 발사 ({v} 위력)",
+    "effect": { "key": "magicEcho", "value": 0.5, "format": "pct" }
+  },
+  "crowfeather_boots": {
+    "name": "까마귀 깃털 장화",
+    "base": "leather_boots",
+    "text": "전투 시작 시 항상 선공",
+    "effect": { "key": "alwaysFirst", "value": 1, "format": "flat" }
+  },
+  "skull_ring": {
+    "name": "해골 반지",
+    "base": "bone_ring",
+    "text": "내 턴이 시작될 때마다 해골 게이지 +{v}",
+    "effect": { "key": "gaugePerTurn", "value": 6, "format": "flat" }
+  }
+}

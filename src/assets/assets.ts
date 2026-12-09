@@ -6,8 +6,12 @@ export interface AssetEntry {
   loop?: boolean;
 }
 
-export const IMAGES = manifest.images as Record<string, AssetEntry>;
-export const SOUNDS = manifest.sounds as Record<string, AssetEntry>;
+// "_" 로 시작하는 키는 메모
+const entries = (obj: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_'))) as Record<string, AssetEntry>;
+
+export const IMAGES = entries(manifest.images);
+export const SOUNDS = entries(manifest.sounds);
 
 /**
  * src/assets/files/ 아래에 실제로 들어 있는 파일 목록 (빌드할 때 결정됨).

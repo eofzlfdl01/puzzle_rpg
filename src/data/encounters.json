@@ -3,6 +3,7 @@
   "ch1_test": {
     "name": "버려진 묘지",
     "timeLimit": true,
+    "ilvl": 2,
     "waves": ["corpse_crow", "ghoul", "skeleton_soldier"]
   }
 }

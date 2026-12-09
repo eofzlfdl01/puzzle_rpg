@@ -1,0 +1,11 @@
+{
+  "_설명": "드랍. dropChance: 몬스터 하나 쓰러뜨릴 때 아이템이 나올 확률. grades: 등급 비중. gold: 골드 범위. monsters에서 몬스터별로 덮어쓸 수 있음. set 비중은 4단계에서 필드보스 전용으로 바뀜 (지금은 시험용)",
+  "default": {
+    "dropChance": 0.5,
+    "grades": { "normal": 62, "rare": 30, "unique": 6, "set": 2 },
+    "gold": [6, 14]
+  },
+  "monsters": {
+    "corpse_crow": { "dropChance": 0.35, "gold": [4, 9] }
+  }
+}

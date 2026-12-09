@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
+import { state } from './game/state';
 import { GAME_WIDTH, computeGameHeight } from './view/layout';
 import { BattleScene } from './view/scenes/BattleScene';
 import { BootScene } from './view/scenes/BootScene';
+import { InventoryScene } from './view/scenes/InventoryScene';
+import { PrepScene } from './view/scenes/PrepScene';
 import { TitleScene } from './view/scenes/TitleScene';
 
 const parent = document.getElementById('game')!;
@@ -18,11 +21,11 @@ function start() {
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     input: { activePointers: 2 },
-    scene: [BootScene, TitleScene, BattleScene],
+    scene: [BootScene, TitleScene, PrepScene, InventoryScene, BattleScene],
   });
 
   // 개발 중 브라우저 콘솔에서 상태를 살펴보기 위함
-  if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
+  if (import.meta.env.DEV) Object.assign(window, { game, state });
 }
 
 // 화면 크기가 0인 상태(숨겨진 창 등)에서 만들면 WebGL 초기화가 실패하므로 크기가 생길 때까지 기다린다

@@ -13,6 +13,52 @@ export interface Stats {
   blockBonus: Record<BlockType, number>;
   /** 받는 피해 감소 (0.1 = 10%) */
   damageTakenReduction: number;
+  /** 마법 피해 감소 (0.1 = 10%) */
+  magicResist: number;
+}
+
+/** 장비 옵션·유니크·세트에서 오는 퍼즐 연동 효과. 모두 더해지는 수치 (0 = 없음) */
+export const MOD_KEYS = [
+  'chainMomentum',
+  'mergeMastery',
+  'executioner',
+  'firstStrike',
+  'perfectShape',
+  'squareGuard',
+  'quickHands',
+  'extraTime',
+  'extraTurnEase',
+  'extraTurnFury',
+  'shieldBash',
+  'overheal',
+  'arcaneRift',
+  'bloodlust',
+  'soulSiphon',
+  'denial',
+  'soulVessel',
+  'reaperScythe',
+  'ironRetort',
+  'thorns',
+  // 유니크·세트 고유 효과
+  'executeMaxHpPct',
+  'shieldBreakGauge',
+  'critGauge',
+  'magicEcho',
+  'alwaysFirst',
+  'gaugePerTurn',
+  'postUltDouble',
+] as const;
+export type ModKey = (typeof MOD_KEYS)[number];
+export type Mods = Record<ModKey, number>;
+
+export const emptyMods = (): Mods => Object.fromEntries(MOD_KEYS.map((k) => [k, 0])) as Mods;
+
+/** 상태 이상 / 버프 */
+export interface Status {
+  kind: 'stun' | 'weaken' | 'reflect';
+  /** 남은 턴 (주인의 턴 기준) */
+  turns: number;
+  value: number;
 }
 
 /**
@@ -33,6 +79,8 @@ export interface Participant {
   name: string;
   team: Team;
   stats: Stats;
+  mods: Mods;
+  statuses: Status[];
   hp: number;
   shield: number;
   gauge: number;
@@ -40,12 +88,12 @@ export interface Participant {
   ai?: AiProfile;
   /** 화면에서 쓸 외형 키 */
   visual: string;
-  /** 필살기 id (ultimates.json). TODO(3단계): 주인공은 목걸이에서 결정 */
+  /** 필살기 id (ultimates.json). 주인공은 목걸이에서 결정 */
   ultimate: string;
 }
 
-export type BaseStats = Omit<Stats, 'blockBonus' | 'damageTakenReduction'> &
-  Partial<Pick<Stats, 'blockBonus' | 'damageTakenReduction'>>;
+export type BaseStats = Omit<Stats, 'blockBonus' | 'damageTakenReduction' | 'magicResist'> &
+  Partial<Pick<Stats, 'blockBonus' | 'damageTakenReduction' | 'magicResist'>>;
 
 export function makeStats(base: BaseStats): Stats {
   const blockBonus = Object.fromEntries(BLOCK_TYPES.map((t) => [t, 0])) as Record<BlockType, number>;
@@ -53,6 +101,7 @@ export function makeStats(base: BaseStats): Stats {
     ...base,
     blockBonus: { ...blockBonus, ...base.blockBonus },
     damageTakenReduction: base.damageTakenReduction ?? 0,
+    magicResist: base.magicResist ?? 0,
   };
 }
 
@@ -65,9 +114,21 @@ export function makeParticipant(opts: {
   ai?: AiProfile;
   visual: string;
   ultimate?: string;
+  mods?: Partial<Mods>;
 }): Participant {
   const stats = makeStats(opts.stats);
-  return { ...opts, ultimate: opts.ultimate ?? 'strike', stats, hp: stats.maxHp, shield: 0, gauge: 0 };
+  return {
+    ...opts,
+    ultimate: opts.ultimate ?? 'strike',
+    stats,
+    mods: { ...emptyMods(), ...opts.mods },
+    statuses: [],
+    hp: stats.maxHp,
+    shield: 0,
+    gauge: 0,
+  };
 }
 
 export const isAlive = (p: Participant) => p.hp > 0;
+
+export const statusOf = (p: Participant, kind: Status['kind']) => p.statuses.find((s) => s.kind === kind);

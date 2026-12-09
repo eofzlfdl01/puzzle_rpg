@@ -1,11 +1,12 @@
 {
+  "_설명": "장비 없는 맨몸 능력치. 처음에는 녹슨 장검(공격 +8)과 낡은 나무 방패(방어 +6)를 끼고 시작",
   "name": "방랑자",
   "ultimate": "strike",
   "stats": {
     "maxHp": 160,
-    "atk": 22,
+    "atk": 14,
     "mag": 20,
-    "def": 10,
+    "def": 5,
     "speed": 10,
     "critChance": 0.05,
     "critDamage": 1.5,
