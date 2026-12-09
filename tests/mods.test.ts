@@ -69,9 +69,9 @@ describe('퍼즐 연동 옵션', () => {
   });
 
   it('이어지는 숨: 추가 턴에 필요한 매치 수 감소', () => {
-    expect(setup().extraTurnMatchesFor(setup().get('hero'))).toBe(6);
+    expect(setup().extraTurnMatchesFor(setup().get('hero'))).toBe(4);
     const b = setup({ extraTurnEase: 1 });
-    expect(b.extraTurnMatchesFor(b.get('hero'))).toBe(5);
+    expect(b.extraTurnMatchesFor(b.get('hero'))).toBe(3);
   });
 
   it('가시: 맞으면 받은 피해 일부를 되돌림', () => {
