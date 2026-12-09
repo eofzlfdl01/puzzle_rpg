@@ -25,7 +25,7 @@ export interface BlockDef {
 export interface BalanceConfig {
   /** refillAvoidMatch: 새 블록이 바로 터지는 종류를 피할 확률 (0~1, 높을수록 연쇄가 적음) */
   board: { rows: number; cols: number; refillAvoidMatch: number };
-  /** 일자 minLine개 이상, 또는 모양 무관 minCluster개 이상 덩어리면 터짐 */
+  /** 터지는 모양 목록 (line3~5, square, L4, T4, L5, T5). 한 매치는 최대 5개 */
   match: MatchRule;
   chain: { multipliers: number[] };
   damage: DamageConfig & { magicDefenseIgnore: number };

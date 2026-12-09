@@ -47,23 +47,32 @@ describe('매치 판정', () => {
   });
 });
 
-describe('모양 무관 덩어리 (4개 이상)', () => {
-  it('2×2 사각형은 터짐', () => {
+describe('정해진 모양 (ㅁ ㄱ ㄴ ㅗ, 최대 5개)', () => {
+  it('ㅁ 2×2 사각형은 터짐', () => {
     const b = Board.fromLetters(['SSD', 'SSP', 'DPK']);
     const m = findMatches(b);
     expect(m).toHaveLength(1);
     expect(m[0].cells).toHaveLength(4);
   });
 
-  it('ㄱ자 4개는 터짐', () => {
+  it('ㄱ자 4개(일자 3 + 끝에 1)는 함께 터짐', () => {
     const b = Board.fromLetters(['SSD', 'DSP', 'PSK']);
-    // S: (0,0)(0,1)(1,1)(2,1) — 세로 줄은 3개라 일자로도 터지지만, (0,0)까지 한 덩어리로 묶임
     expect(findMatches(b)[0].cells).toHaveLength(4);
   });
 
-  it('일자가 없어도 ㄹ자 4개면 터짐', () => {
+  it('ㅗ자 4개(일자 3 + 가운데 1)는 함께 터짐', () => {
+    const b = Board.fromLetters(['SSSD', 'PSDK', 'DKPM']);
+    expect(findMatches(b)[0].cells).toHaveLength(4);
+  });
+
+  it('큰 ㅗ자 5개', () => {
+    const b = Board.fromLetters(['SSSD', 'PSDK', 'DSPM']);
+    expect(findMatches(b)[0].cells).toHaveLength(5);
+  });
+
+  it('ㄹ자는 안 터짐', () => {
     const b = Board.fromLetters(['SSD', 'PSS', 'DPK']);
-    expect(findMatches(b)[0].cells).toEqual([{ r: 0, c: 0 }, { r: 0, c: 1 }, { r: 1, c: 1 }, { r: 1, c: 2 }]);
+    expect(findMatches(b)).toHaveLength(0);
   });
 
   it('ㄱ자 3개는 안 터짐', () => {
@@ -71,9 +80,16 @@ describe('모양 무관 덩어리 (4개 이상)', () => {
     expect(findMatches(b)).toHaveLength(0);
   });
 
-  it('일자 3개에 붙은 같은 블록도 함께 터짐', () => {
-    const b = Board.fromLetters(['SSSD', 'PSDK', 'DKPM']);
-    expect(findMatches(b)[0].cells).toHaveLength(4);
+  it('일자 6개는 5개만 터짐', () => {
+    const b = Board.fromLetters(['SSSSSS', 'DPKMDP']);
+    const m = findMatches(b);
+    expect(m).toHaveLength(1);
+    expect(m[0].cells).toHaveLength(5);
+  });
+
+  it('큰 덩어리여도 한 매치는 최대 5개', () => {
+    const b = Board.fromLetters(['SSS', 'SSS', 'SSS']);
+    for (const g of findMatches(b)) expect(g.cells.length).toBeLessThanOrEqual(5);
   });
 });
 

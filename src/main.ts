@@ -4,13 +4,15 @@ import { BattleScene } from './view/scenes/BattleScene';
 import { BootScene } from './view/scenes/BootScene';
 import { TitleScene } from './view/scenes/TitleScene';
 
+const parent = document.getElementById('game')!;
+
 function start() {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
-    parent: 'game',
+    parent,
     backgroundColor: '#07060a',
     width: GAME_WIDTH,
-    height: computeGameHeight(),
+    height: computeGameHeight(parent),
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -24,10 +26,11 @@ function start() {
 }
 
 // 화면 크기가 0인 상태(숨겨진 창 등)에서 만들면 WebGL 초기화가 실패하므로 크기가 생길 때까지 기다린다
-if (window.innerWidth > 0 && window.innerHeight > 0) start();
+const hasSize = () => parent.clientWidth > 0 && parent.clientHeight > 0;
+if (hasSize()) start();
 else {
   const onResize = () => {
-    if (window.innerWidth > 0 && window.innerHeight > 0) {
+    if (hasSize()) {
       window.removeEventListener('resize', onResize);
       start();
     }

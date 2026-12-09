@@ -2,11 +2,10 @@
   "board": {
     "rows": 6,
     "cols": 6,
-    "refillAvoidMatch": 0.85
+    "refillAvoidMatch": 0.7
   },
   "match": {
-    "minLine": 3,
-    "minCluster": 4
+    "shapes": ["line3", "line4", "line5", "square", "L4", "T4", "L5", "T5"]
   },
   "chain": {
     "multipliers": [1.0, 2.5, 6.0, 15.0]
@@ -20,8 +19,8 @@
     "max": 100
   },
   "extraTurn": {
-    "minGroupSize": 7,
-    "minMatchesPerTurn": 8,
+    "minGroupSize": 5,
+    "minMatchesPerTurn": 6,
     "maxPerTurn": 1
   },
   "ai": {

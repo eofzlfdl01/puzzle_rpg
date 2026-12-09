@@ -22,8 +22,9 @@ export interface Layout {
 
 export const GAME_WIDTH = 720;
 
-export function computeGameHeight(): number {
-  const aspect = window.innerHeight / window.innerWidth;
+/** 게임 영역(#game, 노치·홈 바를 뺀 부분)의 비율에 맞춘 세로 길이 */
+export function computeGameHeight(parent: HTMLElement): number {
+  const aspect = parent.clientHeight / parent.clientWidth;
   // PC 가로 창에서는 아이폰 비율(19.5:9)로 보여줌
   const a = aspect < 1.2 ? 19.5 / 9 : Math.min(Math.max(aspect, 1.9), 2.3);
   return Math.round(GAME_WIDTH * a);
@@ -55,20 +56,4 @@ export function computeLayout(W: number, H: number, safeTop: number, safeBottom:
     rows,
     cols,
   };
-}
-
-/** iPhone 노치/홈 바 영역 (CSS env 값)을 게임 좌표로 */
-export function readSafeArea(gameW: number, gameH: number): { top: number; bottom: number } {
-  const probe = document.createElement('div');
-  probe.style.cssText =
-    'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;' +
-    'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);';
-  document.body.appendChild(probe);
-  const cs = getComputedStyle(probe);
-  const top = parseFloat(cs.paddingTop) || 0;
-  const bottom = parseFloat(cs.paddingBottom) || 0;
-  probe.remove();
-  const displayW = Math.min(window.innerWidth, (window.innerHeight * gameW) / gameH);
-  const k = gameW / displayW;
-  return { top: Math.round(top * k), bottom: Math.round(bottom * k) };
 }
