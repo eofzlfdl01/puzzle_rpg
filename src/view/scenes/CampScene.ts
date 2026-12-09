@@ -38,7 +38,8 @@ function secureRandom(): number {
  */
 export class CampScene extends Phaser.Scene {
   private L!: Layout;
-  private mode: 'camp' | 'secret' = 'camp';
+  /** camp: 야영지 / secret: 비밀상점 / forge: 장비 화면에서 연 강화 전용 */
+  private mode: 'camp' | 'secret' | 'forge' = 'camp';
   private chapter = 1;
   private tab: Tab = 'enhance';
   private stock: ShopEntry[] = [];
@@ -52,12 +53,12 @@ export class CampScene extends Phaser.Scene {
     super('Camp');
   }
 
-  init(data: { mode?: 'camp' | 'secret'; chapter?: number; keepTab?: boolean }): void {
+  init(data: { mode?: 'camp' | 'secret' | 'forge'; chapter?: number; keepTab?: boolean; select?: string }): void {
     this.mode = data.mode ?? 'camp';
     this.chapter = data.chapter ?? 1;
     if (!data.keepTab) {
       this.tab = this.mode === 'secret' ? 'shop' : 'enhance';
-      this.selectedUid = null;
+      this.selectedUid = data.select ?? null;
       this.useProtect = false;
       this.useDown = false;
       // 들를 때마다 야영지 목록이 바뀐다
@@ -99,9 +100,9 @@ export class CampScene extends Phaser.Scene {
     this.tweens.add({ targets: fire, alpha: 0.22, duration: 400, yoyo: true, repeat: -1 });
 
     const top = this.L.battleTop + 10;
-    makeButton(this, 90, top + 34, 150, 64, '← 지도', () => this.leave(), { fontSize: 24 });
+    makeButton(this, 90, top + 34, 150, 64, this.mode === 'forge' ? '← 장비' : '← 지도', () => this.leave(), { fontSize: 24 });
     this.add
-      .text(W / 2, top + 34, this.mode === 'secret' ? '비밀상점' : '야영지', {
+      .text(W / 2, top + 34, { secret: '비밀상점', camp: '야영지', forge: '강화' }[this.mode], {
         fontFamily: FONT_SERIF,
         fontSize: '42px',
         color: this.mode === 'secret' ? '#c8a0ff' : '#e8c46a',
@@ -112,7 +113,7 @@ export class CampScene extends Phaser.Scene {
     }
     this.drawWallet(top + 104);
 
-    const tabs: Tab[] = this.mode === 'secret' ? ['shop'] : ['enhance', 'shop', 'sell', 'bag'];
+    const tabs: Tab[] = this.mode === 'secret' ? ['shop'] : this.mode === 'forge' ? ['enhance'] : ['enhance', 'shop', 'sell', 'bag'];
     const tw = (W - 40) / tabs.length;
     tabs.forEach((t, i) => {
       const on = t === this.tab;
@@ -144,7 +145,8 @@ export class CampScene extends Phaser.Scene {
       state.save.secretShop = null;
       state.persist();
     }
-    this.scene.start('Map', { chapter: this.chapter });
+    if (this.mode === 'forge') this.scene.start('Inventory');
+    else this.scene.start('Map', { chapter: this.chapter });
   }
 
   private drawWallet(y: number) {
@@ -266,11 +268,11 @@ export class CampScene extends Phaser.Scene {
       `성공 ${pct(odds.success)}   유지 ${pct(odds.keep)}   하락 ${pct(odds.down)}   파괴 ${pct(odds.destroy)}`,
       { fontFamily: FONT, fontSize: '24px', color: odds.destroy > 0 ? '#ff9a8a' : '#e6ddf2' },
     );
-    const cost = enhanceCost(lvl);
-    this.add.text(40, py + 232, `비용: ${MATERIALS.enhance} ${cost.scrolls}개 · 골드 ${cost.gold}`, {
+    const cost = enhanceCost();
+    this.add.text(40, py + 232, `비용: ${MATERIALS.enhance} ${cost.scrolls}개 (보유 ${s.materials.enhance})`, {
       fontFamily: FONT,
       fontSize: '24px',
-      color: s.materials.enhance >= cost.scrolls && s.gold >= cost.gold ? '#e8c46a' : '#ff7a7a',
+      color: s.materials.enhance >= cost.scrolls ? '#e8c46a' : '#ff7a7a',
     });
 
     // 보호 주문서 켜고 끄기

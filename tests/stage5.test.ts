@@ -71,6 +71,7 @@ describe('강화 시도', () => {
     expect(r).toMatchObject({ ok: true, outcome: 'success', from: 0, to: 1 });
     expect(sword.enhance).toBe(1);
     expect(s.materials.enhance).toBe(49);
+    expect(s.gold).toBe(10000); // 골드는 들지 않음
     expect(itemName(sword)).toBe('+1 녹슨 장검');
   });
 

@@ -6,7 +6,7 @@ import type { Item } from './item';
 export interface EnhanceConfig {
   maxLevel: number;
   levels: Record<string, { success: number; down: number; destroy: number }>;
-  cost: { scrolls: number; gold: number[] };
+  cost: { scrolls: number };
   statPerLevel: number;
   affixPerLevel: number;
   destroyRefund: number;
@@ -44,8 +44,9 @@ export function rollOutcome(roll: number, odds: Odds): EnhanceOutcome {
   return 'keep';
 }
 
-export function enhanceCost(level: number, cfg = ENHANCE) {
-  return { scrolls: cfg.cost.scrolls, gold: cfg.cost.gold[level + 1] ?? cfg.cost.gold[cfg.cost.gold.length - 1] };
+/** 강화 1회 비용 (주문서만, 골드는 들지 않음) */
+export function enhanceCost(cfg = ENHANCE) {
+  return { scrolls: cfg.cost.scrolls };
 }
 
 /** 이 단계에서 보호 주문서가 의미가 있는가 (쓸 필요가 없으면 소모하지 않음) */
@@ -55,7 +56,6 @@ export function protectionUseful(level: number, cfg = ENHANCE) {
 }
 
 export interface EnhanceWallet {
-  gold: number;
   materials: Record<MaterialKey, number>;
 }
 
@@ -87,9 +87,8 @@ export function attemptEnhance(
   const item = found.item;
   const from = item.enhance;
   if (from >= cfg.maxLevel) return { ok: false, reason: '이미 최대 강화입니다' };
-  const cost = enhanceCost(from, cfg);
+  const cost = enhanceCost(cfg);
   if (wallet.materials.enhance < cost.scrolls) return { ok: false, reason: '강화 주문서가 부족합니다' };
-  if (wallet.gold < cost.gold) return { ok: false, reason: '골드가 부족합니다' };
   const useful = protectionUseful(from, cfg);
   const useProtect = !!opts.protect && useful.protect;
   const useDown = !!opts.downProtect && useful.downProtect;
@@ -97,7 +96,6 @@ export function attemptEnhance(
   if (useDown && wallet.materials.downProtect < 1) return { ok: false, reason: '하락 방지 주문서가 없습니다' };
 
   wallet.materials.enhance -= cost.scrolls;
-  wallet.gold -= cost.gold;
   if (useProtect) wallet.materials.protect--;
   if (useDown) wallet.materials.downProtect--;
   item.scrollsSpent = (item.scrollsSpent ?? 0) + cost.scrolls;

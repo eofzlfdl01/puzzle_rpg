@@ -38,7 +38,14 @@ export class InventoryScene extends Phaser.Scene {
     const top = this.L.battleTop + 10;
     makeButton(this, 90, top + 34, 150, 64, '← 돌아가기', () => this.scene.start('Map'), { fontSize: 24 });
     this.add.text(W / 2, top + 34, '장비', { fontFamily: FONT_SERIF, fontSize: '40px', color: '#d9cdea' }).setOrigin(0.5);
-    this.add.text(W - 30, top + 34, `골드 ${state.save.gold}`, { fontFamily: FONT, fontSize: '26px', color: '#e8c46a' }).setOrigin(1, 0.5);
+    makeButton(this, W - 90, top + 34, 150, 64, '⚒ 강화', () => this.scene.start('Camp', { mode: 'forge' }), {
+      fontSize: 24,
+      fill: 0x2a1a0a,
+      stroke: 0xe8a040,
+    });
+    this.add
+      .text(W / 2, top + 76, `골드 ${state.save.gold} · 강화 주문서 ${state.save.materials.enhance}`, { fontFamily: FONT, fontSize: '20px', color: '#e8c46a' })
+      .setOrigin(0.5, 0);
 
     // 주인공 + 능력치
     const build = state.heroBuild();
@@ -145,7 +152,14 @@ export class InventoryScene extends Phaser.Scene {
         }),
       );
     }
-    objs.push(makeButton(this, W / 2, by + 110, 280, 76, '닫기', close, { depth: 102 }));
+    objs.push(
+      makeButton(this, W / 2 - 160, by + 110, 280, 76, '⚒ 강화', () => this.scene.start('Camp', { mode: 'forge', select: item.uid }), {
+        depth: 102,
+        fill: 0x2a1a0a,
+        stroke: 0xe8a040,
+      }),
+    );
+    objs.push(makeButton(this, W / 2 + 160, by + 110, 280, 76, '닫기', close, { depth: 102 }));
   }
 
   private confirmDiscard(item: Item) {
