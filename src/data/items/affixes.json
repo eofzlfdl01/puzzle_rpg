@@ -13,14 +13,14 @@
   "magicResist": { "name": "마법 저항", "prefix": "축복받은", "kind": "stat", "key": "magicResist", "format": "pct", "range": [0.04, 0.12], "slots": ["helmet", "armor", "ring"], "weight": 6 },
 
   "block_sword": { "name": "검 블록 효과", "prefix": "칼날의", "kind": "block", "key": "sword", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "gloves", "ring"], "weight": 8 },
-  "block_magic": { "name": "마법 블록 효과", "prefix": "마력의", "kind": "block", "key": "magic", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "offhand", "ring"], "classes": ["grimoire", "sword1h", "greatsword", "axe", "bow"], "weight": 8 },
+  "block_magic": { "name": "마법 블록 효과", "prefix": "마력의", "kind": "block", "key": "magic", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "offhand", "ring"], "classes": ["grimoire", "sword1h", "mace", "greatsword", "axe", "bow"], "weight": 8 },
   "block_shield": { "name": "패링 블록 효과", "prefix": "방벽의", "kind": "block", "key": "shield", "format": "pct", "range": [0.08, 0.2], "slots": ["offhand", "armor"], "classes": ["shield"], "weight": 8 },
   "block_potion": { "name": "물약 블록 효과", "prefix": "치유의", "kind": "block", "key": "potion", "format": "pct", "range": [0.08, 0.2], "slots": ["ring", "armor", "necklace"], "weight": 8 },
   "block_skull": { "name": "해골 블록 효과", "prefix": "망령의", "kind": "block", "key": "skull", "format": "pct", "range": [0.08, 0.2], "slots": ["necklace", "ring", "helmet"], "weight": 8 },
 
   "chainMomentum": { "name": "연쇄의 기세", "prefix": "몰아치는", "kind": "mod", "key": "chainMomentum", "format": "pct", "text": "연쇄로 매치가 하나 늘 때마다 효과 +{v}", "range": [0.03, 0.06], "slots": ["weapon", "gloves", "ring"], "weight": 6 },
   "mergeMastery": { "name": "합체 숙련", "prefix": "숙련된", "kind": "mod", "key": "mergeMastery", "format": "pct", "text": "2단계 이상 합체된 효과 +{v}", "range": [0.06, 0.15], "slots": ["weapon", "offhand", "gloves"], "weight": 6 },
-  "executioner": { "name": "처형인의 손", "prefix": "처형인의", "kind": "mod", "key": "executioner", "format": "pct", "text": "4단계 효과 +{v}", "range": [0.15, 0.35], "slots": ["weapon"], "weight": 4 },
+  "executioner": { "name": "처형인의 손", "prefix": "처형인의", "kind": "mod", "key": "executioner", "format": "pct", "text": "3단계 효과 +{v}", "range": [0.15, 0.35], "slots": ["weapon"], "weight": 4 },
   "firstStrike": { "name": "선제의 일격", "prefix": "앞선", "kind": "mod", "key": "firstStrike", "format": "pct", "text": "그 턴의 첫 효과 +{v}", "range": [0.08, 0.2], "slots": ["weapon", "gloves"], "weight": 6 },
   "perfectShape": { "name": "완벽한 모양", "prefix": "정교한", "kind": "mod", "key": "perfectShape", "format": "pct", "text": "5개짜리 모양을 맞춘 턴의 효과 +{v}", "range": [0.1, 0.25], "slots": ["gloves", "ring"], "weight": 5 },
   "squareGuard": { "name": "사각의 수호", "prefix": "모난", "kind": "mod", "key": "squareGuard", "format": "flat", "text": "ㅁ 모양으로 맞추면 쉴드 +{v}", "range": [5, 12], "scales": true, "slots": ["offhand", "armor"], "weight": 5 },
@@ -37,5 +37,8 @@
   "soulVessel": { "name": "망령의 그릇", "prefix": "가득 찬", "kind": "mod", "key": "soulVessel", "format": "flat", "text": "전투 시작 시 해골 게이지 +{v}", "range": [10, 25], "slots": ["necklace", "helmet"], "weight": 5 },
   "reaperScythe": { "name": "사신의 낫", "prefix": "사신의", "kind": "mod", "key": "reaperScythe", "format": "pct", "text": "필살기 위력 +{v}", "range": [0.15, 0.35], "slots": ["necklace"], "weight": 8 },
   "ironRetort": { "name": "철벽 반격", "prefix": "되받는", "kind": "mod", "key": "ironRetort", "format": "pct", "text": "내 턴 시작 때 남은 쉴드의 {v}만큼 적에게 피해", "range": [0.2, 0.5], "slots": ["offhand", "armor"], "classes": ["shield"], "weight": 5 },
+  "painFeed": { "name": "고통의 양식", "prefix": "고행의", "kind": "mod", "key": "painFeed", "format": "pct", "text": "받은 피해의 {v}만큼 회복", "range": [0.08, 0.18], "slots": ["weapon", "offhand", "armor"], "classes": ["mace", "shield"], "weight": 5 },
+  "counterBoost": { "name": "되받아치기", "prefix": "되받는", "kind": "mod", "key": "counterBoost", "format": "pct", "text": "모든 패링이 흘린 피해의 {v}만큼 반격 (3단계는 추가)", "range": [0.2, 0.4], "slots": ["weapon", "offhand", "boots"], "classes": ["mace", "shield"], "weight": 5 },
+  "thornsHeavy": { "name": "가시 돋친 무게", "prefix": "가시투성이", "kind": "mod", "key": "thorns", "format": "pct", "text": "받은 피해의 {v}를 되돌려줌", "range": [0.15, 0.3], "slots": ["weapon", "offhand"], "classes": ["mace", "shield"], "weight": 4 },
   "thorns": { "name": "가시", "prefix": "가시 돋친", "kind": "mod", "key": "thorns", "format": "pct", "text": "받은 피해의 {v}를 되돌려줌", "range": [0.08, 0.2], "slots": ["armor", "offhand"], "classes": ["shield"], "weight": 5 }
 }

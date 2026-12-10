@@ -9,6 +9,16 @@
       "4": { "text": "필살기를 쓴 뒤 다음 첫 효과 2배", "mods": { "postUltDouble": 1 } }
     }
   },
+  "penitent": {
+    "name": "고행자 세트",
+    "chapter": 2,
+    "chapters": [2, 3],
+    "pieces": ["penitent_hood", "penitent_robe", "penitent_wraps", "penitent_sandals"],
+    "bonuses": {
+      "2": { "text": "패링 감소율 +15%", "mods": { "parryBonus": 0.15 } },
+      "4": { "text": "가시·반사·반격 피해 2배", "mods": { "retribution": 1 } }
+    }
+  },
   "plague": {
     "name": "역병 의사 세트",
     "chapter": 2,
@@ -42,7 +52,7 @@
     "pieces": ["nameless_crown", "nameless_mantle", "nameless_gauntlets", "nameless_boots"],
     "bonuses": {
       "2": { "text": "검 블록 효과 +30%", "blocks": { "sword": 0.3 } },
-      "4": { "text": "4단계 효과 +50%, 연쇄 하나당 효과 +10%", "mods": { "executioner": 0.5, "chainMomentum": 0.1 } }
+      "4": { "text": "3단계 효과 +50%, 연쇄 하나당 효과 +10%", "mods": { "executioner": 0.5, "chainMomentum": 0.1 } }
     }
   }
 }

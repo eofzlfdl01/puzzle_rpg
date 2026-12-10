@@ -3,8 +3,14 @@
   "deadmans_blade": {
     "name": "망자의 장검",
     "base": "rusty_sword",
-    "text": "검 4단계(처형) 시 적 최대 체력의 {v} 추가 피해",
+    "text": "검 3단계(처형) 시 적 최대 체력의 {v} 추가 피해",
     "effect": { "key": "executeMaxHpPct", "value": 0.1, "format": "pct" }
+  },
+  "penitent_flail": {
+    "name": "피의 고행자",
+    "base": "spiked_mace",
+    "text": "가시·반사·반격으로 준 피해의 {v}만큼 회복",
+    "effect": { "key": "retributionHeal", "value": 1.0, "format": "pct" }
   },
   "tombstone_shield": {
     "name": "묘비 방패",

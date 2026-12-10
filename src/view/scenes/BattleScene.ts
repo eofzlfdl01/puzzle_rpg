@@ -635,7 +635,7 @@ export class BattleScene extends Phaser.Scene {
       audio.play('sfx_heal');
       this.fx.rising(view.homeX, view.centerY, 0x4fc26b, 30);
     }
-    // 필살기 타격은 4단계(처형)급 연출
+    // 필살기 타격은 최고 단계(처형)급 연출
     this.applyResult(r, { type: 'sword', tier: 4 });
     await wait(this, 450);
   }

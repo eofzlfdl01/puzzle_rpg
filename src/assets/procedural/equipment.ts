@@ -45,6 +45,8 @@ export const WEAPON_SIZE: Record<string, [number, number, number]> = {
   knightsword: [36, 150, 0.8],
   greatsword: [40, 190, 0.84],
   axe: [64, 170, 0.86],
+  mace: [44, 130, 0.8],
+  spikedmace: [62, 140, 0.8],
   bow: [40, 150, 0.5],
   longbow: [46, 190, 0.5],
 };
@@ -99,6 +101,21 @@ function drawWeaponShape(g: G, kind: string, ox = 0, oy = 0) {
       // 활 끝의 뾰족한 장식
       poly(g, o([[tipX, 0], [tipX - 6, -2], [tipX - 2, 8]]), 0x2a2436);
       poly(g, o([[tipX, h], [tipX - 6, h + 2], [tipX - 2, h - 8]]), 0x2a2436);
+      break;
+    }
+    case 'mace':
+    case 'spikedmace': {
+      // 철퇴: 짧은 자루 + 무거운 머리 (가시 철퇴는 가시가 돋음)
+      const cx = kind === 'mace' ? 22 : 31;
+      poly(g, o([[cx - 4, 44], [cx + 4, 44], [cx + 4, kind === 'mace' ? 128 : 138], [cx - 4, kind === 'mace' ? 128 : 138]]), 0x2a1f1a);
+      poly(g, o([[cx - 14, 4], [cx + 14, 4], [cx + 19, 24], [cx + 14, 46], [cx - 14, 46], [cx - 19, 24]]), STEEL);
+      for (const y of [14, 24, 34]) line(g, o([[cx - 15, y], [cx + 15, y]]), 0x6d7290, 0.7, 2);
+      line(g, o([[cx + 14, 4], [cx + 19, 24], [cx + 14, 46]]), EDGE, 0.9, 2);
+      if (kind === 'spikedmace') {
+        for (const [x, y, dx, dy] of [[cx, 4, 0, -4], [cx + 19, 24, 11, 0], [cx - 19, 24, -11, 0], [cx + 12, 6, 8, -4], [cx - 12, 6, -8, -4], [cx + 13, 44, 9, 6], [cx - 13, 44, -9, 6]])
+          poly(g, o([[x - 3, y], [x + dx, y + dy], [x + 3, y]]), EDGE);
+      }
+      g.fillStyle(0x2a2436, 1).fillCircle(cx + ox, (kind === 'mace' ? 130 : 140) + oy, 4);
       break;
     }
     case 'axe':

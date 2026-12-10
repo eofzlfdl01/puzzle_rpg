@@ -133,7 +133,8 @@ export class HeroView implements ActorView {
   }
 
   private get isHeavy(): boolean {
-    return this.look.weaponClass === 'greatsword' || this.look.weaponClass === 'axe';
+    // 철퇴는 한손이지만 내려찍는 모션
+    return this.look.weaponClass === 'greatsword' || this.look.weaponClass === 'axe' || this.look.weaponClass === 'mace';
   }
 
   private get isBow(): boolean {

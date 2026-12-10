@@ -174,3 +174,40 @@ describe('목걸이 필살기', () => {
     expect(firstDamage(b.tryMove(move)!)).toBe(p * 2);
   });
 });
+
+describe('고행자 빌드', () => {
+  type Hit = (...a: unknown[]) => { amount: number };
+  const hitOf = (b: Battle) => (b as unknown as { hit: Hit }).hit.bind(b);
+
+  it('고통의 양식: 받은 피해 일부 회복', () => {
+    const b = setup({ painFeed: 0.5 });
+    const h = b.get('hero');
+    h.hp = 50;
+    const extra: BattleEvent[] = [];
+    const r = hitOf(b)(b.get('e1'), h, 20, 'true', {}, extra);
+    expect(h.hp).toBe(50 - r.amount + Math.round(r.amount * 0.5));
+    expect(extra.some((e) => e.kind === 'bonus' && e.name === '고통의 양식')).toBe(true);
+  });
+
+  it('고행자 세트·피의 고행자: 가시 피해 2배 + 준 만큼 회복', () => {
+    const b = setup({ thorns: 0.5, retribution: 1, retributionHeal: 1 });
+    const h = b.get('hero');
+    const foe = b.get('e1');
+    h.hp = 50;
+    const foeHp = foe.hp;
+    const r = hitOf(b)(foe, h, 20, 'true', {}, []);
+    const back = Math.round(r.amount * 0.5 * 2);
+    expect(foe.hp).toBe(foeHp - back);
+    expect(h.hp).toBe(50 - r.amount + back);
+  });
+
+  it('되받아치기: 1단계 패링도 반격', () => {
+    const b = setup({ counterBoost: 0.3 });
+    const h = b.get('hero');
+    h.parry = 0.2;
+    h.parryCounter = 0.3;
+    const foeHp = b.get('e1').hp;
+    hitOf(b)(b.get('e1'), h, 50, 'physical', {}, []);
+    expect(b.get('e1').hp).toBeLessThan(foeHp);
+  });
+});

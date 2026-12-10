@@ -126,7 +126,7 @@ export function rollItem(
     } else grade = 'rare';
   }
   if (grade === 'set' && !base) {
-    const sets = Object.entries(SETS).filter(([, s]) => !opts.chapter || s.chapter === opts.chapter);
+    const sets = Object.entries(SETS).filter(([, s]) => !opts.chapter || s.chapter === opts.chapter || !!s.chapters?.includes(opts.chapter));
     if (sets.length) {
       const [setId, def] = rng.pick(sets);
       set = setId;

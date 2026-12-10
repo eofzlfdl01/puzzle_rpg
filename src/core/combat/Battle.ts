@@ -471,24 +471,36 @@ export class Battle {
       const g = this.gainGauge(t, t.mods.shieldBreakGauge, extra);
       if (g) extra.push({ kind: 'bonus', actor: t.id, name: '묘비 방패', results: [g] });
     }
-    // 최고 단계 패링: 흘린 피해의 일부로 반격
-    if (parried > 0 && t.parryCounter > 0 && isAlive(t) && isAlive(actor)) {
-      const r = this.hit(t, actor, parried * t.parryCounter, 'true', {}, extra, false);
-      extra.push({ kind: 'bonus', actor: t.id, name: '반격', results: [r] });
+    // 고통의 양식: 맞은 만큼 일부 회복
+    if (t.mods.painFeed > 0 && toHp > 0 && isAlive(t)) {
+      const heal = Math.min(Math.round(toHp * t.mods.painFeed), t.stats.maxHp - t.hp);
+      if (heal > 0) {
+        t.hp += heal;
+        extra.push({ kind: 'bonus', actor: t.id, name: '고통의 양식', results: [{ kind: 'heal', target: t.id, amount: heal, hp: t.hp }] });
+      }
     }
+    // 패링 반격 (3단계 또는 "되받아치기"): 흘린 피해의 일부로
+    if (parried > 0 && t.parryCounter > 0) this.retaliate(t, actor, parried * t.parryCounter, '반격', extra);
     // 가시(장비) + 반사(망자의 방벽): 받은 피해의 일부를 되돌려준다
     const reflectRate = t.mods.thorns + (statusOf(t, 'reflect')?.value ?? 0);
-    if (reflectRate > 0 && toHp > 0 && isAlive(actor)) {
-      const back = Math.max(1, Math.round(toHp * reflectRate));
-      actor.hp = Math.max(0, actor.hp - back);
-      extra.push({
-        kind: 'bonus',
-        actor: t.id,
-        name: statusOf(t, 'reflect') ? '반사' : '가시',
-        results: [{ kind: 'damage', target: actor.id, amount: back, absorbed: 0, crit: false, hp: actor.hp, shield: actor.shield }],
-      });
-    }
+    if (reflectRate > 0 && toHp > 0) this.retaliate(t, actor, toHp * reflectRate, statusOf(t, 'reflect') ? '반사' : '가시', extra);
     return result;
+  }
+
+  /** 가시·반사·반격: 방어 무시 피해. 고행자 세트는 2배, 피의 고행자는 준 만큼 회복 */
+  private retaliate(from: Participant, to: Participant, raw: number, name: string, extra: BattleEvent[]) {
+    if (!isAlive(from) || !isAlive(to)) return;
+    const back = Math.max(1, Math.round(raw * (1 + from.mods.retribution)));
+    to.hp = Math.max(0, to.hp - back);
+    const results: EffectResult[] = [{ kind: 'damage', target: to.id, amount: back, absorbed: 0, crit: false, hp: to.hp, shield: to.shield }];
+    if (from.mods.retributionHeal > 0) {
+      const heal = Math.min(Math.round(back * from.mods.retributionHeal), from.stats.maxHp - from.hp);
+      if (heal > 0) {
+        from.hp += heal;
+        results.push({ kind: 'heal', target: from.id, amount: heal, hp: from.hp });
+      }
+    }
+    extra.push({ kind: 'bonus', actor: from.id, name, results });
   }
 
   /** 해골 게이지 획득 (상대의 "견제" 옵션 반응 포함) */
@@ -559,9 +571,9 @@ export class Battle {
           }
           case 'parry': {
             // 여러 번 패링해도 쌓이지 않고 가장 높은 것만 (턴 보너스 배율도 적용 안 함)
-            const pct = baseAmount(actor, t, entry, this.cfg);
+            const pct = Math.min(0.9, baseAmount(actor, t, entry, this.cfg) + m.parryBonus);
             t.parry = Math.max(t.parry, pct);
-            const counter = entry.tier >= this.maxTier ? (def.counter ?? 0) : 0;
+            const counter = (entry.tier >= this.maxTier ? (def.counter ?? 0) : 0) + m.counterBoost;
             t.parryCounter = Math.max(t.parryCounter, counter);
             results.push({ kind: 'parry', target: t.id, pct: t.parry, counter: t.parryCounter > 0 });
             // 방패 밀치기

@@ -47,6 +47,12 @@ export const MOD_KEYS = [
   'alwaysFirst',
   'gaugePerTurn',
   'postUltDouble',
+  // 고행자 빌드 (맞으면서 이기기)
+  'painFeed',
+  'counterBoost',
+  'retributionHeal',
+  'parryBonus',
+  'retribution',
 ] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 export type Mods = Record<ModKey, number>;
