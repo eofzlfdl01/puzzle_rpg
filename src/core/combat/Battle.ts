@@ -112,10 +112,10 @@ export class Battle {
     return this.participants.filter((p) => p.team === 'enemy' && isAlive(p)).reduce((s, p) => s + (p.traits.timeReduce ?? 0), 0);
   }
 
-  /** 지금 보드에 있는 저주 블록 수 */
-  curseCount(): number {
+  /** 지금 보드에 있는 저주 블록 수 (victim을 주면 그 참가자의 상대가 건 것만) */
+  curseCount(victim?: Participant): number {
     let n = 0;
-    for (const row of this.board.cells) for (const b of row) if (b?.mod === 'curse') n++;
+    for (const row of this.board.cells) for (const b of row) if (b?.mod === 'curse' && (!victim || b.modBy !== victim.team)) n++;
     return n;
   }
 
@@ -209,7 +209,7 @@ export class Battle {
       this.ownTurns.set(actor.id, n);
       // 저주 블록과 독: 상대 턴 시작마다 피해
       const foes = this.opponentsOf(actor);
-      const curses = this.curseCount();
+      const curses = this.curseCount(actor); // 내가 건 저주는 나를 해치지 않음
       if (curses > 0 && foes.length) this.dot(actor, Math.max(1, Math.round(actor.stats.maxHp * this.cfg.balance.special.curseDamagePct * curses)), 'curse', events);
       const poison = foes.reduce((s, f) => s + (f.traits.poison ?? 0), 0);
       if (poison > 0) this.dot(actor, Math.max(1, Math.round(actor.stats.maxHp * poison)), 'poison', events);
@@ -684,6 +684,7 @@ export class Battle {
         const p = free.pop()!;
         const b = this.board.cells[p.r][p.c]!;
         b.mod = mod;
+        b.modBy = actor.team;
         changes.push({ id: b.id, r: p.r, c: p.c, mod });
       }
     };

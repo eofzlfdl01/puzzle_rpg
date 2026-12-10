@@ -12,6 +12,8 @@ export interface Block {
   type: BlockType;
   /** 특수 블록: curse(터뜨리기 전까지 내 턴마다 피해) / chain(잠겨서 못 움직임, 매치로는 터짐) */
   mod?: 'curse' | 'chain';
+  /** 저주·사슬을 건 쪽 (저주 피해는 그 상대만 받음) */
+  modBy?: 'player' | 'enemy';
 }
 
 export type Cell = Block | null;

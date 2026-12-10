@@ -42,6 +42,17 @@ describe('특수 블록', () => {
     expect(b.get('hero').hp).toBe(94);
   });
 
+  it('저주는 건 쪽은 피해를 받지 않음', () => {
+    const b = setup();
+    b.board.cells[0][0]!.mod = 'curse';
+    b.board.cells[0][0]!.modBy = 'enemy';
+    b.beginTurn(); // 내 턴: 피해
+    expect(b.get('hero').hp).toBeLessThan(100);
+    b.skipTurn();
+    const ev = b.beginTurn(); // 적 턴: 피해 없음
+    expect(ev.some((e) => e.kind === 'dot' && e.source === 'curse')).toBe(false);
+  });
+
   it('방해형은 턴이 끝날 때 저주·사슬 블록을 만듦', () => {
     const b = setup({ curseBlocks: 2, chainBlocks: 1 });
     b.beginTurn();
