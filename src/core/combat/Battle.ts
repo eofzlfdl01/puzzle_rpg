@@ -62,6 +62,8 @@ export class Battle {
   private extraTurnsThisTurn = 0;
   /** 묘비 방패: 이번 상대 턴에 이미 게이지를 받은 참가자 */
   private readonly guardGauged = new Set<string>();
+  /** 연전으로 들어왔지만 상대가 더 빨라서 첫 차례를 기다리는 적 */
+  private readonly waitFirst = new Set<string>();
   private readonly boardRng: Rng;
   private readonly combatRng: Rng;
   private readonly reportedDeaths = new Set<string>();
@@ -639,6 +641,11 @@ export class Battle {
         this.participants.push(next);
         this.order[this.order.indexOf(p.id)] = next.id;
         this.applyStartBonuses(next);
+        // 내 턴에 쓰러뜨렸고 내가 더 빠르면(같으면 나) 새 적은 내 다음 턴 뒤에 움직인다
+        const killer = this.active;
+        if (killer.team !== next.team && (killer.mods.alwaysFirst > 0 || killer.stats.speed >= next.stats.speed)) {
+          this.waitFirst.add(next.id);
+        }
         events.push({ kind: 'enemyEnter', id: next.id, replaced: p.id, remaining: this.reserves.length });
       }
     }
@@ -693,7 +700,8 @@ export class Battle {
     this.extraTurnsThisTurn = 0;
     do {
       this.ptr = (this.ptr + 1) % this.order.length;
-    } while (!isAlive(this.active));
+      // 새로 들어온 적이 나보다 느리면 첫 차례를 한 번 건너뛴다 (만나자마자의 선공은 속도로)
+    } while (!isAlive(this.active) || this.waitFirst.delete(this.active.id));
     this.turn++;
     events.push({ kind: 'turnEnd', next: this.active.id });
     return events;

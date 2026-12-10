@@ -66,7 +66,19 @@ describe('연전과 오버킬 이월', () => {
     expect(ev).toContainEqual({ kind: 'enemyEnter', id: 'e2', replaced: 'e1', remaining: 0 });
     expect(b.winner).toBeNull();
     expect(b.participants.map((p) => p.id)).toContain('e2');
-    // 다음 턴은 새 적 (쓰러진 적의 순서를 이어받음)
+    // 내가 더 빠르거나 같으면 새 적보다 내가 먼저 (만날 때마다 속도로 선공)
+    expect(b.active.id).toBe('hero');
+  });
+
+  it('새로 들어온 적이 더 빠르면 그 적이 바로 움직임', () => {
+    const b = new Battle({
+      seed: 1,
+      participants: [hero({ atk: 10 }), enemy('e1', { maxHp: 5 })],
+      reserves: [enemy('e2', { speed: 99 })],
+    });
+    setBoard(b, SWORD3);
+    b.beginTurn();
+    b.tryMove({ a: { r: 0, c: 2 }, b: { r: 0, c: 3 } });
     expect(b.active.id).toBe('e2');
   });
 
