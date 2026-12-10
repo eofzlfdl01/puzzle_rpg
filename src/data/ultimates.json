@@ -2,93 +2,494 @@
   "_설명": "필살기. effects를 순서대로 실행. damage: stat(atk/mag) × mult, element(physical/magic/true=방어 무시), hits(여러 번), lifesteal(준 피해 중 회복 비율). shield: stat × mult. heal: 최대 체력 × pct. status: stun(턴 건너뛰기)/weaken(공격력 감소)/reflect(받은 피해 반사), target enemy/self, turns, value. convert: 보드에서 가장 많은 블록 종류를 to로 바꾸고 바로 터뜨림",
   "blood_oath": {
     "name": "피의 맹세",
-    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 3.5, "lifesteal": 1.0 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 3.5,
+        "lifesteal": 1
+      }
+    ]
   },
   "dark_burst": {
     "name": "암흑 폭발",
-    "effects": [{ "kind": "damage", "element": "true", "stat": "mag", "mult": 3.2 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "true",
+        "stat": "mag",
+        "mult": 3.2
+      }
+    ]
   },
   "dead_bulwark": {
     "name": "망자의 방벽",
     "effects": [
-      { "kind": "shield", "stat": "def", "mult": 5 },
-      { "kind": "status", "status": "reflect", "target": "self", "turns": 1, "value": 0.4 }
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 5
+      },
+      {
+        "kind": "status",
+        "status": "reflect",
+        "target": "self",
+        "turns": 1,
+        "value": 0.4
+      }
     ]
   },
   "time_stop": {
     "name": "시간 정지",
     "effects": [
-      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 1.0 },
-      { "kind": "status", "status": "stun", "target": "enemy", "turns": 1, "value": 1 }
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 1
+      },
+      {
+        "kind": "status",
+        "status": "stun",
+        "target": "enemy",
+        "turns": 1,
+        "value": 1
+      }
     ]
   },
   "curse": {
     "name": "저주",
     "effects": [
-      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 1.2 },
-      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 3, "value": 0.35 }
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 1.2
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 3,
+        "value": 0.35
+      }
     ]
   },
   "soul_convert": {
     "name": "영혼 변환",
-    "effects": [{ "kind": "convert", "to": "sword" }]
+    "effects": [
+      {
+        "kind": "convert",
+        "to": "sword"
+      }
+    ]
   },
   "strike": {
     "name": "일격",
-    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 3.0 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 3
+      }
+    ]
   },
   "ghoul_feast": {
     "name": "굶주린 포식",
-    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 2.2, "lifesteal": 0.5 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2,
+        "lifesteal": 0.5
+      }
+    ]
   },
   "skeleton_bonewall": {
     "name": "뼈의 방벽",
     "effects": [
-      { "kind": "damage", "element": "physical", "stat": "atk", "mult": 1.5 },
-      { "kind": "shield", "stat": "def", "mult": 4.0 }
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
     ]
   },
   "digger_bury": {
     "name": "생매장",
     "effects": [
-      { "kind": "damage", "element": "physical", "stat": "atk", "mult": 2.2 },
-      { "kind": "shield", "stat": "def", "mult": 3 }
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 3
+      }
     ]
   },
   "keeper_bell": {
     "name": "장례의 종",
     "effects": [
-      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 2.4 },
-      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.25 }
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 2.4
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.25
+      }
     ]
   },
   "mother_spores": {
     "name": "역병 포자",
     "effects": [
-      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 2.0 },
-      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.2 }
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 2
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.2
+      }
     ]
   },
   "archbishop_judgement": {
     "name": "타락한 심판",
     "effects": [
-      { "kind": "damage", "element": "magic", "stat": "mag", "mult": 2.6 },
-      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.25 }
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 2.6
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.25
+      }
     ]
   },
   "executioner_axe": {
     "name": "참수",
-    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 4.0 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 4
+      }
+    ]
   },
   "king_decree": {
     "name": "무명왕의 칙령",
     "effects": [
-      { "kind": "damage", "element": "true", "stat": "atk", "mult": 2.5 },
-      { "kind": "status", "status": "weaken", "target": "enemy", "turns": 2, "value": 0.3 }
+      {
+        "kind": "damage",
+        "element": "true",
+        "stat": "atk",
+        "mult": 2.5
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.3
+      }
     ]
   },
   "crow_swarm": {
     "name": "까마귀 떼",
-    "effects": [{ "kind": "damage", "element": "physical", "stat": "atk", "mult": 0.9, "hits": 3 }]
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 0.9,
+        "hits": 3
+      }
+    ]
+  },
+  "rat_swarm": {
+    "name": "역병 쥐 습격",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 0.9,
+        "hits": 3
+      }
+    ]
+  },
+  "bog_engulf": {
+    "name": "늪의 포옹",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
+    ]
+  },
+  "witch_hex": {
+    "name": "늪의 저주술",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 1.2
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 3,
+        "value": 0.35
+      }
+    ]
+  },
+  "leech_drain": {
+    "name": "피 빨기",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2,
+        "lifesteal": 0.5
+      }
+    ]
+  },
+  "monk_flagellation": {
+    "name": "참회의 채찍",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2,
+        "lifesteal": 0.5
+      }
+    ]
+  },
+  "gargoyle_stoneskin": {
+    "name": "석상의 피부",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
+    ]
+  },
+  "inquisitor_brand": {
+    "name": "이단의 낙인",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 2.4
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.25
+      }
+    ]
+  },
+  "bell_toll": {
+    "name": "종탑의 울림",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
+    ]
+  },
+  "torturer_rack": {
+    "name": "고문대",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 3
+      }
+    ]
+  },
+  "guard_shieldwall": {
+    "name": "철창 방어",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
+    ]
+  },
+  "wraith_shackle": {
+    "name": "영혼 족쇄",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 1.2
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 3,
+        "value": 0.35
+      }
+    ]
+  },
+  "mimic_devour": {
+    "name": "탐욕의 아가리",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 2.2,
+        "lifesteal": 0.5
+      }
+    ]
+  },
+  "jailer_lockdown": {
+    "name": "감옥 봉쇄",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 2.4
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 2,
+        "value": 0.25
+      }
+    ]
+  },
+  "twin_scream": {
+    "name": "쌍둥이의 비명",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 0.9,
+        "hits": 3
+      }
+    ]
+  },
+  "knight_shadowguard": {
+    "name": "그림자 방패",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 1.5
+      },
+      {
+        "kind": "shield",
+        "stat": "def",
+        "mult": 4
+      }
+    ]
+  },
+  "void_gaze": {
+    "name": "공허의 응시",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "magic",
+        "stat": "mag",
+        "mult": 1.2
+      },
+      {
+        "kind": "status",
+        "status": "weaken",
+        "target": "enemy",
+        "turns": 3,
+        "value": 0.35
+      }
+    ]
+  },
+  "clone_mirror": {
+    "name": "거울 일격",
+    "effects": [
+      {
+        "kind": "damage",
+        "element": "physical",
+        "stat": "atk",
+        "mult": 3
+      }
+    ]
   }
 }
