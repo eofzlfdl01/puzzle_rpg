@@ -18,8 +18,8 @@ export type ValueFormat = 'flat' | 'pct' | 'sec';
 export const SLOTS = ['weapon', 'offhand', 'helmet', 'armor', 'gloves', 'boots', 'necklace', 'ring1', 'ring2'] as const;
 export type Slot = (typeof SLOTS)[number];
 export const SLOT_NAMES: Record<Slot, string> = {
-  weapon: '오른손',
-  offhand: '왼손',
+  weapon: '무기',
+  offhand: '보조무기',
   helmet: '투구',
   armor: '갑옷',
   gloves: '장갑',

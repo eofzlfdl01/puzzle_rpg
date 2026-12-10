@@ -13,9 +13,10 @@ import { makeButton, makeShade } from '../ui/widgets';
 import { SETS } from '../../core/items/defs';
 
 const EQUIP_GRID: Slot[][] = [
-  ['weapon', 'offhand', 'necklace'],
-  ['helmet', 'armor', 'gloves'],
-  ['boots', 'ring1', 'ring2'],
+  // 사람 몸 모양: 가운데 세로줄 투구·갑옷·신발, 양옆 무기·보조, 남은 자리에 장신구
+  ['necklace', 'helmet', 'gloves'],
+  ['weapon', 'armor', 'offhand'],
+  ['ring1', 'boots', 'ring2'],
 ];
 
 /** 장비 칸 9개 + 가방. 장착·해제·버리기 (자동 저장) */
@@ -105,12 +106,17 @@ export class InventoryScene extends Phaser.Scene {
 
     // 가방: 칸이 많아지면 한 줄에 더 많이, 더 작게 (화면 안에 다 들어가도록)
     this.add.text(30, y + 4, `가방 ${state.inv.bag.length}/${state.inv.bagSize}`, { fontFamily: FONT, fontSize: '26px', color: COLORS.text });
+    // 가로·세로 둘 다 들어가는 크기 중 가장 큰 칸이 되는 열 수를 고른다
     const avail = this.L.H - (y + 46) - 16;
     let cols = 5;
-    let bagCell = 118;
-    for (cols = 5; cols <= 9; cols++) {
-      bagCell = Math.min(118, Math.floor((W - 40 - (cols - 1) * 10) / cols));
-      if (Math.ceil(state.inv.bagSize / cols) * (bagCell + 10) <= avail) break;
+    let bagCell = 0;
+    for (let c = 5; c <= 10; c++) {
+      const rows = Math.ceil(state.inv.bagSize / c);
+      const size = Math.min(118, Math.floor((W - 40 - (c - 1) * 10) / c), Math.floor((avail + 10) / rows) - 10);
+      if (size > bagCell) {
+        bagCell = size;
+        cols = c;
+      }
     }
     const gridW = cols * bagCell + (cols - 1) * 10;
     makeBagGrid(this, (W - gridW) / 2, y + 46, cols, state.inv.bagSize, state.inv.bag, bagCell, (item) => this.showDetail(item));
