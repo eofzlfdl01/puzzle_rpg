@@ -75,13 +75,23 @@ const ICONS: Record<BlockType, (g: G, cx: number, cy: number, c: number, s: numb
     g.fillStyle(lighten(c, 0.85), 1);
     g.fillCircle(cx, cy, 6 * s);
   },
+  // 패링 블록 (키는 shield): 엇갈린 두 칼날 + 부딪힌 자리의 불꽃
   shield(g, cx, cy, c, s) {
-    const shape: Pt[] = [[-25, -29], [25, -29], [25, -2], [0, 33], [-25, -2]];
-    poly(g, shape, c, 0.25, cx, cy, s * 1.18);
-    poly(g, shape, c, 1, cx, cy, s);
-    poly(g, shape, darken(c, 0.45), 1, cx, cy + 1 * s, s * 0.72);
-    poly(g, [[-3, -22], [3, -22], [3, 20], [-3, 20]], lighten(c, 0.6), 1, cx, cy, s);
-    poly(g, [[-18, -8], [18, -8], [18, -2], [-18, -2]], lighten(c, 0.6), 1, cx, cy, s);
+    const blade: Pt[] = [[-3, -36], [3, -36], [4, 16], [0, 22], [-4, 16]];
+    for (const rot of [Math.PI / 4, -Math.PI / 4]) {
+      poly(g, blade, c, 0.25, cx, cy, s * 1.15, rot);
+      poly(g, blade, lighten(c, 0.35), 1, cx, cy, s, rot);
+      poly(g, [[-1, -32], [1, -32], [1, 14], [-1, 14]], lighten(c, 0.8), 1, cx, cy, s, rot);
+      poly(g, [[-12, 22], [12, 22], [12, 27], [-12, 27]], darken(c, 0.2), 1, cx, cy, s, rot);
+      poly(g, [[-3, 27], [3, 27], [3, 36], [-3, 36]], darken(c, 0.45), 1, cx, cy, s, rot);
+    }
+    const spark = (r1: number, r2: number): Pt[] =>
+      Array.from({ length: 8 }, (_, i) => {
+        const r = i % 2 === 0 ? r1 : r2;
+        const a = (i / 8) * Math.PI * 2;
+        return [Math.cos(a) * r, Math.sin(a) * r] as Pt;
+      });
+    poly(g, spark(14, 4), lighten(c, 0.9), 1, cx, cy - 6 * s, s);
   },
   potion(g, cx, cy, c, s) {
     g.fillStyle(c, 0.22);

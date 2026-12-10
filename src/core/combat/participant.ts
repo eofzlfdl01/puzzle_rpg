@@ -109,6 +109,9 @@ export interface Participant {
   statuses: Status[];
   hp: number;
   shield: number;
+  /** 패링: 다음 내 턴 시작까지 받는 피해 감소율 (0~0.9), parryCounter: 흘린 피해 중 되돌려줄 비율 */
+  parry: number;
+  parryCounter: number;
   gauge: number;
   controller: ControllerKind;
   ai?: AiProfile;
@@ -157,6 +160,8 @@ export function makeParticipant(opts: {
     statuses: [],
     hp: stats.maxHp,
     shield: 0,
+    parry: 0,
+    parryCounter: 0,
     gauge: 0,
   };
 }

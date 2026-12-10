@@ -4,34 +4,37 @@
     "effect": "physical",
     "target": { "side": "enemy", "pick": "first" },
     "power": 1.0,
-    "tiers": ["베기", "강베기", "참격", "처형"]
+    "tiers": ["베기", "강베기", "처형"]
   },
   "magic": {
     "name": "마법",
     "effect": "magic",
     "target": { "side": "enemy", "pick": "first" },
     "power": 1.0,
-    "tiers": ["저주탄", "암흑구", "공허 폭발", "심연의 종언"]
+    "tiers": ["저주탄", "암흑구", "심연의 종언"]
   },
   "shield": {
-    "name": "방패",
-    "effect": "shield",
+    "_설명": "패링 블록 (내부 키는 shield 그대로). 다음 내 턴까지 받는 피해를 parry 비율만큼 줄임. 최고 단계는 흘린 피해의 counter만큼 반격",
+    "name": "패링",
+    "effect": "parry",
     "target": { "side": "ally", "pick": "self" },
     "power": 1.0,
-    "tiers": ["막기", "굳건한 방어", "철벽", "불굴의 성채"]
+    "parry": [0.2, 0.4, 0.7],
+    "counter": 0.5,
+    "tiers": ["흘려내기", "받아넘기기", "반격"]
   },
   "potion": {
     "name": "물약",
     "effect": "heal",
     "target": { "side": "ally", "pick": "self" },
     "power": 0.06,
-    "tiers": ["치유", "깊은 치유", "생명의 샘", "되살림의 성수"]
+    "tiers": ["치유", "깊은 치유", "되살림의 성수"]
   },
   "skull": {
     "name": "해골",
     "effect": "gauge",
     "target": { "side": "ally", "pick": "self" },
     "power": 25,
-    "tiers": ["원한", "원념", "망령의 울음", "죽음의 부름"]
+    "tiers": ["원한", "원념", "죽음의 부름"]
   }
 }

@@ -52,7 +52,7 @@ export class ChainView {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setAlpha(0.8);
       parts.push(glow);
-      if (entry.tier === 4) s.tweens.add({ targets: glow, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
+      if (entry.tier >= 3) s.tweens.add({ targets: glow, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 });
     }
     parts.push(s.add.image(0, -8, `block_${entry.type}`).setDisplaySize(ICON, ICON));
     if (entry.tier >= 2) {

@@ -35,8 +35,9 @@ export function baseAmount(actor: Participant, target: Participant, entry: Chain
       return actor.stats.atk * def.power * mult * bonus;
     case 'magic':
       return actor.stats.mag * def.power * mult * bonus;
-    case 'shield':
-      return Math.round(actor.stats.def * def.power * mult * bonus);
+    case 'parry':
+      // 감소율 (배율·쉴드 개념 없음). 옵션으로 올려도 최대 90%
+      return Math.min(0.9, (def.parry?.[entry.tier - 1] ?? 0) * bonus);
     case 'heal':
       return Math.round(target.stats.maxHp * def.power * mult * bonus);
     case 'gauge':

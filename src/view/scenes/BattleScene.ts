@@ -321,6 +321,8 @@ export class BattleScene extends Phaser.Scene {
       case 'turnStart': {
         this.combo = 0;
         this.hud.setActive(e.actor);
+        // 내 턴이 시작되면 패링이 풀린다
+        this.hud.setStatuses(e.actor, this.battle.get(e.actor).statuses, this.battle.get(e.actor).parry);
         const p = this.battle.get(e.actor);
         if (p.controller === 'local') {
           // 투구 옵션 "촛불 심지"만큼 제한 시간이 늘어난다
@@ -401,12 +403,12 @@ export class BattleScene extends Phaser.Scene {
           this.fx.floatText(view.homeX, view.topY + 20, label, 0xd0a8ff, 36);
           this.fx.ring(view.homeX, view.centerY, 0x9b5cff, 2);
         }
-        this.hud.setStatuses(e.target, this.battle.get(e.target).statuses);
+        this.hud.setStatuses(e.target, this.battle.get(e.target).statuses, this.battle.get(e.target).parry);
         await wait(this, 350);
         break;
       }
       case 'statusEnd':
-        this.hud.setStatuses(e.target, this.battle.get(e.target).statuses);
+        this.hud.setStatuses(e.target, this.battle.get(e.target).statuses, this.battle.get(e.target).parry);
         break;
       case 'stunned':
         await this.banner(`${this.battle.get(e.actor).name} 기절!`, 0xd0a8ff, 40);
@@ -498,9 +500,9 @@ export class BattleScene extends Phaser.Scene {
     const dir = actor.team === 'player' ? 1 : -1;
 
     this.chainView.highlight(e.index);
-    const nameColor = tier >= 4 ? 0xffc640 : tier >= 3 ? 0xd9a8ff : tier >= 2 ? 0xffffff : 0xb8acd0;
-    if (tier >= 4) {
-      // 4단계(처형 등): 이름을 크게 띄우고 잠깐 숨을 고른다
+    const nameColor = tier >= 3 ? 0xffc640 : tier >= 3 ? 0xd9a8ff : tier >= 2 ? 0xffffff : 0xb8acd0;
+    if (tier >= 3) {
+      // 최고 단계(처형 등): 이름을 크게 띄우고 잠깐 숨을 고른다
       this.fx.vignette(0x8a0a0a, 900);
       await this.banner(`${e.name}!`, nameColor, 64);
     } else {
@@ -514,9 +516,11 @@ export class BattleScene extends Phaser.Scene {
       case 'magic':
         await this.castSpell(view, target, tier, dir, color);
         break;
-      case 'shield':
+      case 'parry':
+        // 칼날이 부딪혀 불꽃이 튀는 느낌
         audio.play('sfx_shield');
-        this.fx.ring(view.homeX, view.centerY, color, 1.4 + tier * 0.4);
+        this.fx.burst(view.homeX + 40 * dir, view.centerY - 20, 0xd8e4ff, 6 + tier * 6, 'spark', { speed: [120, 360], gravity: 500, life: 450 });
+        this.fx.slash(view.homeX + 40 * dir, view.centerY - 20, color, 0.6 + tier * 0.2);
         await view.guard();
         break;
       case 'heal':
@@ -554,7 +558,7 @@ export class BattleScene extends Phaser.Scene {
       const from = this.heroView.bowPoint;
       if (tier >= 3) {
         audio.play('sfx_magic');
-        await this.fx.arrow(from.x, from.y, target.homeX, target.centerY, { charged: true, color: tier >= 4 ? 0xff3a2a : 0xc8d8ff });
+        await this.fx.arrow(from.x, from.y, target.homeX, target.centerY, { charged: true, color: tier >= 3 ? 0xff3a2a : 0xc8d8ff });
         this.fx.shake(0.012, 200);
       } else {
         const n = tier === 2 ? 3 : 1;
@@ -593,8 +597,8 @@ export class BattleScene extends Phaser.Scene {
     await view.attack('magic', target?.homeX ?? view.homeX + dir * 300, tier);
     if (!target) return;
     if (tier >= 3) {
-      if (tier >= 4) this.fx.vignette(0x2a0618, 1200, 0.9);
-      await this.fx.meteor(target.homeX, this.L.groundY, color, tier >= 4 ? 1.5 : 1);
+      if (tier >= 3) this.fx.vignette(0x2a0618, 1200, 0.9);
+      await this.fx.meteor(target.homeX, this.L.groundY, color, tier >= 3 ? 1.5 : 1);
     } else if (tier === 2) {
       await this.fx.spikes(target.homeX, this.L.groundY, color);
     } else {
@@ -691,14 +695,14 @@ export class BattleScene extends Phaser.Scene {
     switch (r.kind) {
       case 'damage': {
         view.hurt();
-        audio.play(tier >= 4 ? 'sfx_execute' : 'sfx_hit');
+        audio.play(tier >= 3 ? 'sfx_execute' : 'sfx_hit');
         if (entry.type === 'sword') this.fx.slash(view.homeX, view.centerY, 0xffe8e8, 0.8 + tier * 0.25);
         // 핏빛 파편(검) / 보랏빛 재(마법) + 작은 불티 몇 개
         const blood = entry.type !== 'magic';
         this.fx.burst(view.homeX, view.centerY, blood ? 0x5a0808 : 0x2a0a3a, 8 + tier * 6, 'shard', { speed: [100, 380], gravity: 900, life: 650 });
         this.fx.burst(view.homeX, view.centerY, blood ? 0xffc8b0 : BLOCK_COLORS.magic, 3 + tier * 3, 'spark', { speed: [80, 260], gravity: 200, life: 350 });
         this.fx.shake(0.003 + tier * 0.003, 90 + tier * 40);
-        if (tier >= 4) {
+        if (tier >= 3) {
           // 처형: 화면이 멈칫 + 번쩍 + 확대
           this.fx.hitstop(240);
           this.fx.flash(0xffffff, 180);
@@ -707,9 +711,13 @@ export class BattleScene extends Phaser.Scene {
           this.fx.hitstop(80);
         }
         const jitter = Phaser.Math.Between(-30, 30);
-        const big = tier >= 4 ? 70 : r.crit ? 56 : 44;
-        this.fx.floatText(view.homeX + jitter, view.topY + 50, r.crit ? `${r.amount}!` : String(r.amount), r.crit || tier >= 4 ? 0xffd040 : 0xffffff, big);
+        const big = tier >= 3 ? 70 : r.crit ? 56 : 44;
+        this.fx.floatText(view.homeX + jitter, view.topY + 50, r.crit ? `${r.amount}!` : String(r.amount), r.crit || tier >= 3 ? 0xffd040 : 0xffffff, big);
         if (r.absorbed > 0) this.fx.floatText(view.homeX - 60, view.topY + 100, `막음 ${r.absorbed}`, COLORS.shield, 24);
+        if (r.parried) {
+          this.fx.floatText(view.homeX + 60, view.topY + 100, `흘림 ${r.parried}`, 0xb8d0ff, 24);
+          this.fx.burst(view.homeX, view.centerY, 0xd8e4ff, 6, 'spark', { speed: [100, 300], gravity: 400, life: 350 });
+        }
         this.hud.setHp(r.target, r.hp);
         this.updateMiniBar(r.target, r.hp);
         this.hud.setShield(r.target, r.shield);
@@ -720,6 +728,10 @@ export class BattleScene extends Phaser.Scene {
         }
         break;
       }
+      case 'parry':
+        this.hud.setStatuses(r.target, this.battle.get(r.target).statuses, r.pct);
+        this.fx.floatText(view.homeX, view.topY + 50, `패링 ${Math.round(r.pct * 100)}%${r.counter ? ' · 반격 준비' : ''}`, 0xb8d0ff, 32);
+        break;
       case 'shield':
         this.hud.setShield(r.target, r.shield);
         this.fx.floatText(view.homeX, view.topY + 50, `+${r.amount}`, COLORS.shield, 36);

@@ -60,6 +60,8 @@ export class Battle {
 
   private ptr = 0;
   private extraTurnsThisTurn = 0;
+  /** 묘비 방패: 이번 상대 턴에 이미 게이지를 받은 참가자 */
+  private readonly guardGauged = new Set<string>();
   private readonly boardRng: Rng;
   private readonly combatRng: Rng;
   private readonly reportedDeaths = new Set<string>();
@@ -193,6 +195,10 @@ export class Battle {
         actor.shield = 0;
         events.push({ kind: 'shieldExpired', target: actor.id });
       }
+      // 패링도 마찬가지
+      actor.parry = 0;
+      actor.parryCounter = 0;
+      this.guardGauged.delete(actor.id);
       if (actor.mods.gaugePerTurn > 0) {
         const r = this.gainGauge(actor, actor.mods.gaugePerTurn, events);
         if (r) events.push({ kind: 'bonus', actor: actor.id, name: '해골 반지', results: [r] });
@@ -437,11 +443,15 @@ export class Battle {
     dmg = Math.max(dmgCfg.minDamage, Math.round(dmg * taken));
     const crit = this.combatRng.chance(actor.stats.critChance);
     if (crit) dmg = Math.round(dmg * actor.stats.critDamage);
+    // 패링: 쉴드보다 먼저, 피해를 비율로 흘린다 (고정 피해는 못 막음)
+    const parried = element !== 'true' && t.parry > 0 ? Math.round(dmg * t.parry) : 0;
+    dmg -= parried;
     const hadShield = t.shield > 0;
     const { absorbed, toHp, shieldLeft } = absorbWithShield(dmg, t.shield);
     t.shield = shieldLeft;
     t.hp = Math.max(0, t.hp - toHp);
     const result: EffectResult = { kind: 'damage', target: t.id, amount: dmg, absorbed, crit, hp: t.hp, shield: t.shield };
+    if (parried > 0) result.parried = parried;
     const ls = actor.stats.lifesteal + (opts.lifesteal ?? 0);
     if (ls > 0 && toHp > 0) {
       const heal = Math.min(Math.round(toHp * ls), actor.stats.maxHp - actor.hp);
@@ -454,9 +464,15 @@ export class Battle {
       const g = this.gainGauge(actor, actor.mods.critGauge, extra);
       if (g) extra.push({ kind: 'bonus', actor: actor.id, name: '구울 송곳니', results: [g] });
     }
-    if (hadShield && t.shield === 0 && t.mods.shieldBreakGauge > 0) {
+    if ((parried > 0 || (hadShield && t.shield === 0)) && t.mods.shieldBreakGauge > 0 && !this.guardGauged.has(t.id)) {
+      this.guardGauged.add(t.id);
       const g = this.gainGauge(t, t.mods.shieldBreakGauge, extra);
       if (g) extra.push({ kind: 'bonus', actor: t.id, name: '묘비 방패', results: [g] });
+    }
+    // 최고 단계 패링: 흘린 피해의 일부로 반격
+    if (parried > 0 && t.parryCounter > 0 && isAlive(t) && isAlive(actor)) {
+      const r = this.hit(t, actor, parried * t.parryCounter, 'true', {}, extra, false);
+      extra.push({ kind: 'bonus', actor: t.id, name: '반격', results: [r] });
     }
     // 가시(장비) + 반사(망자의 방벽): 받은 피해의 일부를 되돌려준다
     const reflectRate = t.mods.thorns + (statusOf(t, 'reflect')?.value ?? 0);
@@ -539,14 +555,18 @@ export class Battle {
             }
             break;
           }
-          case 'shield': {
-            const amt = Math.round(amount);
-            t.shield += amt;
-            results.push({ kind: 'shield', target: t.id, amount: amt, shield: t.shield });
+          case 'parry': {
+            // 여러 번 패링해도 쌓이지 않고 가장 높은 것만 (턴 보너스 배율도 적용 안 함)
+            const pct = baseAmount(actor, t, entry, this.cfg);
+            t.parry = Math.max(t.parry, pct);
+            const counter = entry.tier >= this.maxTier ? (def.counter ?? 0) : 0;
+            t.parryCounter = Math.max(t.parryCounter, counter);
+            results.push({ kind: 'parry', target: t.id, pct: t.parry, counter: t.parryCounter > 0 });
             // 방패 밀치기
             const foe = this.opponentsOf(actor)[0];
             if (entry.tier >= 2 && m.shieldBash > 0 && foe) {
-              const r = this.hit(actor, foe, amt * m.shieldBash, 'physical', {}, extra);
+              const bash = actor.stats.def * this.cfg.balance.chain.multipliers[entry.tier - 1] * m.shieldBash;
+              const r = this.hit(actor, foe, bash, 'physical', {}, extra);
               extra.unshift({ kind: 'bonus', actor: actor.id, name: '방패 밀치기', results: [r] });
             }
             break;

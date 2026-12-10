@@ -14,8 +14,11 @@ export type EffectResult =
       hp: number;
       shield: number;
       lifesteal?: { actor: string; amount: number; hp: number };
+      /** 패링으로 흘린 피해 */
+      parried?: number;
     }
   | { kind: 'shield'; target: string; amount: number; shield: number }
+  | { kind: 'parry'; target: string; pct: number; counter: boolean }
   | { kind: 'heal'; target: string; amount: number; hp: number }
   | { kind: 'gauge'; target: string; amount: number; gauge: number };
 

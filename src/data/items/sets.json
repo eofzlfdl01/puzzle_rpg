@@ -32,7 +32,7 @@
     "chapter": 4,
     "pieces": ["warden_helm", "warden_plate", "warden_gauntlets", "warden_greaves"],
     "bonuses": {
-      "2": { "text": "방패 블록 효과 +40%", "blocks": { "shield": 0.4 } },
+      "2": { "text": "패링 블록 효과 +40%", "blocks": { "shield": 0.4 } },
       "4": { "text": "내 턴 시작 때 남은 쉴드의 60%로 반격, ㅁ 모양마다 쉴드 +20", "mods": { "ironRetort": 0.6, "squareGuard": 20 } }
     }
   },

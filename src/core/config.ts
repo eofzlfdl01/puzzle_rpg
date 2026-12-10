@@ -5,7 +5,7 @@ import type { MatchRule } from './board/match';
 import type { DamageConfig } from './combat/damage';
 import type { BlockType } from './types';
 
-export type EffectKind = 'physical' | 'magic' | 'shield' | 'heal' | 'gauge';
+export type EffectKind = 'physical' | 'magic' | 'parry' | 'heal' | 'gauge';
 
 /** 효과 대상 지정. TODO(멀티): side 'ally' + pick 'all' / 'lowestHp' 로 파티원에게 쉴드·회복 */
 export interface TargetRule {
@@ -19,8 +19,11 @@ export interface BlockDef {
   target: TargetRule;
   /** physical/magic/shield: 능력치 배율, heal: 최대 체력 비율, gauge: 게이지량 */
   power: number;
-  /** 단계별 이름 (1~4단계) */
+  /** 단계별 이름 (1~3단계) */
   tiers: string[];
+  /** parry: 단계별 피해 감소율, 최고 단계 반격 비율 */
+  parry?: number[];
+  counter?: number;
 }
 
 export type Element = 'physical' | 'magic' | 'true';

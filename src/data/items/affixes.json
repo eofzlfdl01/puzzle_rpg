@@ -14,7 +14,7 @@
 
   "block_sword": { "name": "검 블록 효과", "prefix": "칼날의", "kind": "block", "key": "sword", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "gloves", "ring"], "weight": 8 },
   "block_magic": { "name": "마법 블록 효과", "prefix": "마력의", "kind": "block", "key": "magic", "format": "pct", "range": [0.05, 0.15], "slots": ["weapon", "offhand", "ring"], "classes": ["grimoire", "sword1h", "greatsword", "axe", "bow"], "weight": 8 },
-  "block_shield": { "name": "방패 블록 효과", "prefix": "방벽의", "kind": "block", "key": "shield", "format": "pct", "range": [0.08, 0.2], "slots": ["offhand", "armor"], "classes": ["shield"], "weight": 8 },
+  "block_shield": { "name": "패링 블록 효과", "prefix": "방벽의", "kind": "block", "key": "shield", "format": "pct", "range": [0.08, 0.2], "slots": ["offhand", "armor"], "classes": ["shield"], "weight": 8 },
   "block_potion": { "name": "물약 블록 효과", "prefix": "치유의", "kind": "block", "key": "potion", "format": "pct", "range": [0.08, 0.2], "slots": ["ring", "armor", "necklace"], "weight": 8 },
   "block_skull": { "name": "해골 블록 효과", "prefix": "망령의", "kind": "block", "key": "skull", "format": "pct", "range": [0.08, 0.2], "slots": ["necklace", "ring", "helmet"], "weight": 8 },
 
@@ -28,7 +28,7 @@
   "extraTime": { "name": "촛불 심지", "prefix": "느긋한", "kind": "mod", "key": "extraTime", "format": "sec", "text": "퍼즐 제한 시간 +{v}", "range": [1, 3], "slots": ["helmet"], "weight": 7 },
   "extraTurnEase": { "name": "이어지는 숨", "prefix": "숨결의", "kind": "mod", "key": "extraTurnEase", "format": "flat", "text": "추가 턴에 필요한 매치 수 -{v}", "range": [1, 1], "slots": ["boots", "necklace"], "weight": 2 },
   "extraTurnFury": { "name": "몰아치기", "prefix": "광포한", "kind": "mod", "key": "extraTurnFury", "format": "pct", "text": "추가 턴의 첫 효과 +{v}", "range": [0.15, 0.35], "slots": ["weapon", "boots"], "weight": 5 },
-  "shieldBash": { "name": "방패 밀치기", "prefix": "밀치는", "kind": "mod", "key": "shieldBash", "format": "pct", "text": "2단계 이상 방패 효과 시 쉴드량의 {v}만큼 적에게 피해", "range": [0.3, 0.6], "slots": ["offhand"], "classes": ["shield"], "weight": 5 },
+  "shieldBash": { "name": "방패 밀치기", "prefix": "밀치는", "kind": "mod", "key": "shieldBash", "format": "pct", "text": "2단계 이상 패링 시 방어력×단계 배율의 {v}만큼 적에게 피해", "range": [0.3, 0.6], "slots": ["offhand"], "classes": ["shield"], "weight": 5 },
   "overheal": { "name": "넘치는 생명", "prefix": "넘치는", "kind": "mod", "key": "overheal", "format": "pct", "text": "넘친 회복량의 {v}를 쉴드로", "range": [0.3, 0.6], "slots": ["armor", "ring"], "weight": 5 },
   "arcaneRift": { "name": "마력 균열", "prefix": "균열의", "kind": "mod", "key": "arcaneRift", "format": "pct", "text": "마법을 맞춘 턴에 적 방어 -{v}", "range": [0.1, 0.25], "slots": ["offhand", "weapon"], "classes": ["grimoire", "sword1h"], "weight": 5 },
   "bloodlust": { "name": "피의 갈증", "prefix": "피에 젖은", "kind": "mod", "key": "bloodlust", "format": "pct", "text": "체력 50% 이하일 때 검 효과 +{v}", "range": [0.15, 0.3], "slots": ["weapon", "armor"], "weight": 5 },

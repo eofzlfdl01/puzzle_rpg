@@ -9,7 +9,7 @@
   "tombstone_shield": {
     "name": "묘비 방패",
     "base": "wooden_shield",
-    "text": "내 쉴드가 깨질 때 해골 게이지 +{v}",
+    "text": "패링으로 피해를 흘리거나 쉴드가 깨질 때 해골 게이지 +{v} (턴마다 한 번)",
     "effect": { "key": "shieldBreakGauge", "value": 20, "format": "flat" }
   },
   "ghoul_fang": {

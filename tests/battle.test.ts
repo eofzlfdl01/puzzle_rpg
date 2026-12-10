@@ -99,18 +99,41 @@ describe('턴 진행', () => {
     expect(battle.active.id).toBe('e1');
   });
 
-  it('쉴드는 내 다음 턴 시작 때 사라짐', () => {
+  it('패링: 상대 턴의 피해를 비율로 줄이고, 내 다음 턴 시작 때 풀림', () => {
     const battle = setup(1, { def: 10 });
     setBoard(battle, ['DDSDKP', 'PKMPMD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
     battle.beginTurn();
     battle.tryMove({ a: { r: 0, c: 2 }, b: { r: 0, c: 3 } });
     const hero = battle.get('hero');
-    expect(hero.shield).toBeGreaterThanOrEqual(10); // 방어 10 × 100%
-    battle.beginTurn(); // 적 턴
-    battle.skipTurn();
-    const ev = battle.beginTurn(); // 내 턴
-    expect(ev).toContainEqual({ kind: 'shieldExpired', target: 'hero' });
-    expect(hero.shield).toBe(0);
+    expect(hero.parry).toBeCloseTo(0.2); // 1단계 패링 20%
+    // 적의 공격이 20% 줄어든다
+    const hit = (battle as unknown as { hit: (...a: unknown[]) => { amount: number; parried?: number } }).hit.bind(battle);
+    const r = hit(battle.get('e1'), hero, 20, 'true', {}, [], false);
+    expect(r.parried).toBeUndefined(); // 고정 피해는 못 흘림
+    const r2 = hit(battle.get('e1'), hero, 20, 'physical', {}, [], false);
+    expect(r2.parried).toBeGreaterThan(0);
+    // 상대 턴을 넘기고 내 턴이 돌아오면 풀린다
+    for (let i = 0; i < 5 && battle.active.id !== 'hero'; i++) {
+      battle.beginTurn();
+      battle.skipTurn();
+    }
+    battle.beginTurn();
+    expect(hero.parry).toBe(0);
+  });
+
+  it('최고 단계 패링은 흘린 피해 일부로 반격', () => {
+    const battle = setup(1, { def: 10 });
+    const hero = battle.get('hero');
+    hero.parry = 0.7;
+    hero.parryCounter = 0.5;
+    const foe = battle.get('e1');
+    const before = foe.hp;
+    const extra: { kind: string; name?: string }[] = [];
+    const hit = (battle as unknown as { hit: (...a: unknown[]) => { parried?: number } }).hit.bind(battle);
+    const r = hit(foe, hero, 100, 'physical', {}, extra);
+    expect(r.parried).toBeGreaterThan(0);
+    expect(extra.some((e) => e.kind === 'bonus' && e.name === '반격')).toBe(true);
+    expect(foe.hp).toBeLessThan(before);
   });
 
   it('시간 초과 → 아무것도 안 하고 상대 턴', () => {

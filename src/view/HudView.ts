@@ -176,11 +176,13 @@ export class HudView {
   }
 
   /** 상태 이상 표시: 기절 · 약화(3) · 반사 */
-  setStatuses(id: string, statuses: Status[]): void {
+  setStatuses(id: string, statuses: Status[], parry = 0): void {
     const panel = this.panels.get(id);
     if (!panel) return;
     const names: Record<Status['kind'], string> = { stun: '기절', weaken: '약화', reflect: '반사' };
-    panel.statusText.setText(statuses.map((s) => (s.kind === 'weaken' ? `${names[s.kind]}(${s.turns})` : names[s.kind])).join(' · '));
+    const parts = statuses.map((s) => (s.kind === 'weaken' ? `${names[s.kind]}(${s.turns})` : names[s.kind]));
+    if (parry > 0) parts.unshift(`패링 ${Math.round(parry * 100)}%`);
+    panel.statusText.setText(parts.join(' · '));
   }
 
   setWave(current: number, total: number): void {
@@ -242,6 +244,7 @@ export class HudView {
     if (intent.damage) parts.push(`피해 ${intent.damage}`);
     if (intent.shield) parts.push(`쉴드 ${intent.shield}`);
     if (intent.heal) parts.push(`회복 ${intent.heal}`);
+    if (intent.parry) parts.push(`패링 ${Math.round(intent.parry * 100)}%`);
     this.intentText.setColor('#ffb0a0').setText(`노림수: ${intent.name}${parts.length ? ` · ${parts.join(' · ')}` : ''}`);
   }
 }

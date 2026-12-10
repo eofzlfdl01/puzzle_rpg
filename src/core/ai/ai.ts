@@ -47,6 +47,7 @@ function scoreChain(battle: Battle, actor: Participant, chain: ChainEntry[]): nu
   let enemyHp = target?.hp ?? 0;
   let missing = actor.stats.maxHp - actor.hp;
   const lowHp = actor.hp / actor.stats.maxHp < 0.5;
+  let parry = actor.parry;
   let score = 0;
 
   for (const entry of chain) {
@@ -60,9 +61,16 @@ function scoreChain(battle: Battle, actor: Participant, chain: ChainEntry[]): nu
         enemyHp -= dmg;
         break;
       }
-      case 'shield':
-        score += baseAmount(actor, actor, entry, cfg) * (lowHp ? 0.9 : 0.6);
+      case 'parry': {
+        // 상대의 다음 공격(2단계 검 정도)을 이 비율만큼 흘린다고 보고 평가. 패링은 쌓이지 않으니 더 높아진 만큼만
+        const pct = baseAmount(actor, actor, entry, cfg);
+        if (target && pct > parry) {
+          const incoming = mitigate(target.stats.atk * cfg.balance.chain.multipliers[1], actor.stats.def, 0, cfg.balance.damage);
+          score += incoming * (pct - parry) * (lowHp ? 1.2 : 0.8);
+          parry = pct;
+        }
         break;
+      }
       case 'heal': {
         const heal = Math.min(baseAmount(actor, actor, entry, cfg), missing);
         missing -= heal;
@@ -86,6 +94,8 @@ export interface Intent {
   damage: number;
   shield: number;
   heal: number;
+  /** 패링 감소율 (0이면 없음) */
+  parry?: number;
   extraTurn: boolean;
 }
 
@@ -118,13 +128,14 @@ export function predictIntent(battle: Battle, actor: Participant): Intent | null
   let damage = 0;
   let shield = 0;
   let heal = 0;
+  let parry = 0;
   let top: ChainEntry | null = null;
   for (const e of best.chain) {
     const effect = cfg.blocks[e.type].effect;
     if (effect === 'physical' || effect === 'magic') {
       damage += estimateDamage(actor, target, e, cfg);
       if (!top || e.tier > top.tier) top = e;
-    } else if (effect === 'shield') shield += baseAmount(actor, actor, e, cfg);
+    } else if (effect === 'parry') parry = Math.max(parry, baseAmount(actor, actor, e, cfg));
     else if (effect === 'heal') heal += Math.min(baseAmount(actor, actor, e, cfg), actor.stats.maxHp - actor.hp);
   }
   const named = top ?? best.chain.reduce((a, b) => (b.tier > a.tier ? b : a), best.chain[0]);
@@ -135,6 +146,7 @@ export function predictIntent(battle: Battle, actor: Participant): Intent | null
     damage,
     shield,
     heal,
+    parry,
     extraTurn: best.score >= 0 && best.chain.length >= et.minMatchesPerTurn,
   };
 }
