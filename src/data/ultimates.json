@@ -85,6 +85,17 @@
       }
     ]
   },
+  "blood_ritual": {
+    "name": "피의 의식",
+    "effects": [{ "kind": "ritual", "count": 7 }]
+  },
+  "fate_arrange": {
+    "name": "운명 정렬",
+    "effects": [
+      { "kind": "arrange" },
+      { "kind": "heal", "pct": 0.1 }
+    ]
+  },
   "strike": {
     "name": "일격",
     "effects": [

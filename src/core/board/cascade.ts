@@ -19,6 +19,8 @@ export interface Spawn {
 
 export interface ClearedGroup extends MatchGroup {
   ids: number[];
+  /** 이 매치에 섞인 룬 블록 수 */
+  runes: number;
 }
 
 export interface CascadeStep {
@@ -74,7 +76,11 @@ export function resolveCascades(
       const hit = (g: MatchGroup) => g.cells.some((p) => priority.some((q) => samePos(p, q)));
       groups = [...groups.filter(hit), ...groups.filter((g) => !hit(g))];
     }
-    const cleared: ClearedGroup[] = groups.map((g) => ({ ...g, ids: g.cells.map((p) => board.get(p)!.id) }));
+    const cleared: ClearedGroup[] = groups.map((g) => ({
+      ...g,
+      ids: g.cells.map((p) => board.get(p)!.id),
+      runes: g.cells.filter((p) => board.get(p)!.mod === 'rune').length,
+    }));
     for (const g of groups) for (const p of g.cells) board.set(p, null);
     const { falls, spawns } = collapse(board, refill);
     steps.push({ groups: cleared, falls, spawns });

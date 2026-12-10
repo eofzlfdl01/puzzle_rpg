@@ -36,7 +36,11 @@ export type UltimateEffect =
   /** stun: 상대의 다음 턴 건너뛰기 / weaken: 공격력 value만큼 감소 / reflect: 받은 피해의 value를 되돌림 */
   | { kind: 'status'; status: 'stun' | 'weaken' | 'reflect'; target: 'enemy' | 'self'; turns: number; value: number }
   /** 보드에서 가장 많은 블록 종류를 to로 바꾸고 바로 터뜨림 */
-  | { kind: 'convert'; to: BlockType };
+  | { kind: 'convert'; to: BlockType }
+  /** 피의 의식: 무작위 블록 count개를 보드에서 가장 많은 종류로 바꾸고 터뜨림 */
+  | { kind: 'ritual'; count: number }
+  /** 운명 정렬: 5개 이상 매치를 만들 수 있는 자리가 생기도록 보드를 다시 짬 */
+  | { kind: 'arrange' }
 
 export interface UltimateDef {
   name: string;
@@ -56,7 +60,7 @@ export interface BalanceConfig {
   extraTurn: { shapes: string[]; minMatchesPerTurn: number; maxPerTurn: number };
   timer: { baseSeconds: number; heartbeatSeconds: number };
   /** 저주 블록 하나당 내 턴마다 최대 체력의 몇 % 피해, 제한 시간이 줄어도 최소 몇 초 */
-  special: { curseDamagePct: number; minTimeSeconds: number };
+  special: { curseDamagePct: number; minTimeSeconds: number; runeChance: number };
   items: { statGrowth: number; affixCount: Record<'normal' | 'rare' | 'unique' | 'set', [number, number]>; bagSize: number };
   stage: { fullHealOnStageStart: boolean; deathGoldLossRate: number; keepItemsOnDeath: boolean };
   ai: { extraTurnValue: number; killBonus: number };

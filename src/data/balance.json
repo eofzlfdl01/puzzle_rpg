@@ -27,7 +27,8 @@
   },
   "special": {
     "curseDamagePct": 0.03,
-    "minTimeSeconds": 6
+    "minTimeSeconds": 6,
+    "runeChance": 0.03
   },
   "timer": {
     "baseSeconds": 15,

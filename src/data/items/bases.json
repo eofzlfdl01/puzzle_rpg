@@ -36,6 +36,8 @@
   "deadmans_rosary": { "name": "망자의 묵주", "kind": "necklace", "visual": "pendant_rosary", "ultimate": "dead_bulwark", "stats": {}, "minIlvl": 1 },
   "broken_clock": { "name": "부서진 시계", "kind": "necklace", "visual": "pendant_clock", "ultimate": "time_stop", "stats": {}, "minIlvl": 2 },
   "cursed_eye": { "name": "저주받은 눈", "kind": "necklace", "visual": "pendant_eye", "ultimate": "curse", "stats": {}, "minIlvl": 2 },
+  "ritual_talisman": { "name": "피의 의식 부적", "kind": "necklace", "visual": "pendant_blood", "ultimate": "blood_ritual", "stats": {}, "minIlvl": 4 },
+  "fate_thread": { "name": "운명의 실타래", "kind": "necklace", "visual": "pendant_clock", "ultimate": "fate_arrange", "stats": {}, "minIlvl": 6 },
   "soul_chain": { "name": "영혼의 사슬", "kind": "necklace", "visual": "pendant_chain", "ultimate": "soul_convert", "stats": {}, "minIlvl": 3 },
 
   "gravekeeper_hood": { "name": "묘지기의 두건", "kind": "helmet", "visual": "gravehood", "stats": { "def": 5, "maxHp": 10 }, "minIlvl": 99 },

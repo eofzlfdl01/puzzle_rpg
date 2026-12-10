@@ -11,7 +11,8 @@ export interface Block {
   id: number;
   type: BlockType;
   /** 특수 블록: curse(터뜨리기 전까지 내 턴마다 피해) / chain(잠겨서 못 움직임, 매치로는 터짐) */
-  mod?: 'curse' | 'chain';
+  /** curse: 저주(매 턴 피해) / chain: 사슬(못 움직임) / rune: 룬(이 블록이 낀 매치는 한 단계 높게) */
+  mod?: 'curse' | 'chain' | 'rune';
   /** 저주·사슬을 건 쪽 (저주 피해는 그 상대만 받음) */
   modBy?: 'player' | 'enemy';
 }

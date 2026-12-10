@@ -1,7 +1,7 @@
 import type { Board } from '../board/Board';
 import { resolveCascades } from '../board/cascade';
 import { createInitialBoard, shuffleBoard } from '../board/generate';
-import { hasMatchAt, type MatchRule } from '../board/match';
+import { findMatches, hasMatchAt, type MatchRule } from '../board/match';
 import { findValidMoves, isValidMove, type Move } from '../board/moves';
 import { pushToChain, type ChainEntry } from '../chain';
 import { DEFAULT_CONFIG, type Element, type GameConfig, type UltimateDef } from '../config';
@@ -64,6 +64,8 @@ export class Battle {
   private readonly guardGauged = new Set<string>();
   /** 연전으로 들어왔지만 상대가 더 빨라서 첫 차례를 기다리는 적 */
   private readonly waitFirst = new Set<string>();
+  /** 잔향: 다음 내 턴으로 넘겨 둔 효과 */
+  readonly held = new Map<string, ChainEntry>();
   private readonly boardRng: Rng;
   private readonly combatRng: Rng;
   private readonly reportedDeaths = new Set<string>();
@@ -134,9 +136,11 @@ export class Battle {
   }
 
   /** 매치 크기에 따른 시작 단계 (5개 이상 = 2단계) */
-  startTierOf(size: number): number {
+  startTierOf(size: number, runes = 0): number {
     const c = this.cfg.balance.chain;
-    return size >= c.bigMatchSize ? c.bigMatchTier : 1;
+    const base = size >= c.bigMatchSize ? c.bigMatchTier : 1;
+    // 룬이 섞인 매치는 한 단계 높게
+    return Math.min(this.maxTier, base + (runes > 0 ? 1 : 0));
   }
 
   get maxTier(): number {
@@ -326,13 +330,43 @@ export class Battle {
           this.ensureMovesExist(events);
           break;
         }
+        case 'ritual': {
+          const to = this.mostCommonType(null);
+          if (!to) break;
+          const cand: Pos[] = [];
+          this.board.cells.forEach((row, r) => row.forEach((b, c) => b && b.type !== to && !b.mod && cand.push({ r, c })));
+          this.combatRng.shuffle(cand);
+          for (const p of cand.slice(0, eff.count)) this.board.cells[p.r][p.c] = this.board.newBlock(to);
+          events.push({ kind: 'convert', from: to, to, cells: this.snapshot() });
+          events.push(...this.resolveAndExecute(actor, [], 0).events);
+          this.ensureMovesExist(events);
+          break;
+        }
+        case 'arrange': {
+          // 섞어 보면서 "5개 이상 터지는 수"가 있는 배치를 찾는다 (블록 종류·특수 표시는 유지)
+          for (let i = 0; i < 300; i++) {
+            shuffleBoard(this.board, this.combatRng, this.rule);
+            if (this.hasBigMove()) break;
+          }
+          events.push({ kind: 'arrange', actor: actor.id, cells: this.snapshot() });
+          break;
+        }
       }
     }
     if (actor.mods.postUltDouble > 0) this.postUltPending.add(actor.id);
     return events;
   }
 
-  private mostCommonType(except: BlockType): BlockType | null {
+  /** 한 번 옮겨서 5개 이상 매치가 되는 수가 있는가 */
+  private hasBigMove(): boolean {
+    return findValidMoves(this.board, this.rule).some((m) => {
+      const b = this.board.clone();
+      b.swap(m.a, m.b);
+      return findMatches(b, this.rule).some((g) => g.cells.length >= this.cfg.balance.chain.bigMatchSize);
+    });
+  }
+
+  private mostCommonType(except: BlockType | null): BlockType | null {
     const counts = new Map<BlockType, number>();
     for (const row of this.board.cells) for (const b of row) if (b && b.type !== except) counts.set(b.type, (counts.get(b.type) ?? 0) + 1);
     let best: BlockType | null = null;
@@ -359,7 +393,7 @@ export class Battle {
     this.board.swap(move.a, move.b);
     events.push({ kind: 'swap', move, ids });
 
-    const { events: ev, ctx } = this.resolveAndExecute(actor, [move.a, move.b], opts.secondsLeft ?? 0);
+    const { events: ev, ctx } = this.resolveAndExecute(actor, [move.a, move.b], opts.secondsLeft ?? 0, true);
     events.push(...ev);
 
     const earned = ctx.bigShape || ctx.matchCount >= this.extraTurnMatchesFor(actor);
@@ -368,15 +402,21 @@ export class Battle {
   }
 
   /** 연쇄를 끝까지 풀고, 쌓인 합체 줄을 실행 */
-  private resolveAndExecute(actor: Participant, priority: Pos[], secondsLeft: number) {
+  private resolveAndExecute(actor: Participant, priority: Pos[], secondsLeft: number, byMove = false) {
     const events: BattleEvent[] = [];
     const steps = resolveCascades(this.board, this.refill, priority, this.rule);
     const chain: ChainEntry[] = [];
+    // 잔향: 지난 턴에 남겨 둔 효과가 줄 맨 앞에서 시작 (같은 것을 맞추면 바로 합체)
+    const held = byMove ? this.held.get(actor.id) : undefined;
+    if (held) {
+      chain.push(held);
+      this.held.delete(actor.id);
+    }
     const ctx: TurnContext = { matchCount: 0, biggest: 0, bigShape: false, squares: 0, hasMagic: false, secondsLeft, isExtra: this.isExtraTurn };
     const extraShapes = this.cfg.balance.extraTurn.shapes;
     for (const step of steps) {
       const groups: CascadeGroupInfo[] = step.groups.map((group) => {
-        const merges = pushToChain(chain, group.type, this.maxTier, this.startTierOf(group.cells.length));
+        const merges = pushToChain(chain, group.type, this.maxTier, this.startTierOf(group.cells.length, group.runes));
         ctx.matchCount++;
         ctx.biggest = Math.max(ctx.biggest, group.cells.length);
         if (extraShapes.includes(group.shape)) ctx.bigShape = true;
@@ -387,6 +427,12 @@ export class Battle {
       events.push({ kind: 'cascade', groups, falls: step.falls, spawns: step.spawns });
     }
     this.ensureMovesExist(events);
+    // 잔향: 줄의 마지막 효과 하나를 실행하지 않고 다음 턴으로 넘긴다
+    if (byMove && actor.mods.lingeringEcho > 0 && chain.length >= 2) {
+      const keep = chain.pop()!;
+      this.held.set(actor.id, keep);
+      events.push({ kind: 'echoHeld', actor: actor.id, entry: { ...keep }, name: this.tierName(keep) });
+    }
     events.push(...this.executeChain(actor, chain, ctx));
     return { events, ctx };
   }
@@ -405,7 +451,10 @@ export class Battle {
       b.cells[r][c] = null;
       if (safe.length) types = safe;
     }
-    return b.newBlock(this.boardRng.pick(types));
+    const block = b.newBlock(this.boardRng.pick(types));
+    // 룬: 지금 둔 사람의 "룬 감각"만큼 더 잘 나온다
+    if (this.boardRng.chance(this.cfg.balance.special.runeChance + this.active.mods.runeFinder)) block.mod = 'rune';
+    return block;
   };
 
   /** 제한 시간 초과 등으로 아무것도 못 하고 넘어감 */

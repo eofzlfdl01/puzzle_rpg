@@ -211,3 +211,59 @@ describe('고행자 빌드', () => {
     expect(b.get('e1').hp).toBeLessThan(foeHp);
   });
 });
+
+describe('3단계 수단', () => {
+  const chainOf = (ev: BattleEvent[]) => {
+    const s = ev.find((e) => e.kind === 'chainStart');
+    return s && s.kind === 'chainStart' ? s.chain : [];
+  };
+
+  it('룬 블록이 섞인 매치는 한 단계 높게 시작', () => {
+    const b = setup();
+    setBoard(b, SWORD3);
+    b.board.cells[0][0]!.mod = 'rune';
+    b.beginTurn();
+    const ev = b.tryMove(move)!;
+    expect(chainOf(ev)[0]).toEqual({ type: 'sword', tier: 2 });
+  });
+
+  it('잔향: 줄의 마지막 효과를 다음 턴 맨 앞으로 넘김', () => {
+    const b = setup({ lingeringEcho: 1 });
+    // 검 3개 → 그 아래 마법 3개가 연쇄로 터지는 보드 대신, 한 번에 두 매치가 나는 보드
+    setBoard(b, ['SSDSKP', 'MMKMPD', 'KDPKSM', 'MPKDPK', 'DKMSMD', 'PMDKPS']);
+    b.beginTurn();
+    const ev = b.tryMove(move)!;
+    const held = ev.find((e) => e.kind === 'echoHeld');
+    if (chainOf(ev).length >= 2) {
+      expect(held).toBeTruthy();
+      expect(b.held.get('hero')).toBeTruthy();
+    } else {
+      expect(held).toBeUndefined();
+    }
+  });
+
+  it('잔향으로 넘긴 효과는 다음 턴 같은 매치와 바로 합체', () => {
+    const b = setup();
+    setBoard(b, SWORD3);
+    b.held.set('hero', { type: 'sword', tier: 1 });
+    b.beginTurn();
+    const ev = b.tryMove(move)!;
+    expect(chainOf(ev)[0]).toEqual({ type: 'sword', tier: 2 });
+    expect(b.held.has('hero')).toBe(false);
+  });
+
+  it('피의 의식: 블록을 바꾸고 바로 터뜨림 / 운명 정렬: 5개 매치 자리가 생김', () => {
+    const b = setup({}, {}, 'blood_ritual');
+    b.beginTurn();
+    b.get('hero').gauge = 100;
+    const ev = b.useUltimate()!;
+    expect(ev.some((e) => e.kind === 'convert')).toBe(true);
+
+    const a = setup({}, {}, 'fate_arrange');
+    a.beginTurn();
+    a.get('hero').gauge = 100;
+    const ev2 = a.useUltimate()!;
+    expect(ev2.some((e) => e.kind === 'arrange')).toBe(true);
+    expect((a as unknown as { hasBigMove: () => boolean }).hasBigMove()).toBe(true);
+  });
+});

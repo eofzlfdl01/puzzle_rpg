@@ -53,6 +53,9 @@ export const MOD_KEYS = [
   'retributionHeal',
   'parryBonus',
   'retribution',
+  // 3단계 수단
+  'runeFinder',
+  'lingeringEcho',
 ] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 export type Mods = Record<ModKey, number>;

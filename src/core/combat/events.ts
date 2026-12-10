@@ -69,5 +69,9 @@ export type BattleEvent =
   /** 보스가 소환수를 불러냄 (소환수가 앞에 서서 공격을 먼저 받음) */
   | { kind: 'summon'; id: string; by: string }
   | { kind: 'extraTurn'; actor: string }
+  /** 잔향: 줄의 마지막 효과를 다음 턴으로 남김 */
+  | { kind: 'echoHeld'; actor: string; entry: ChainEntry; name: string }
+  /** 운명 정렬: 보드를 다시 짬 (5개 매치 자리가 생김) */
+  | { kind: 'arrange'; actor: string; cells: Cell[][] }
   | { kind: 'turnEnd'; next: string }
   | { kind: 'battleEnd'; winner: Team };

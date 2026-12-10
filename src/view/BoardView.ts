@@ -104,6 +104,19 @@ export class BoardView {
       g.generateTexture('mod_curse', s, s);
       g.destroy();
     }
+    if (!this.scene.textures.exists('mod_rune')) {
+      // 룬: 금빛 테두리 + 가운데 각인 (더하기 섞기로 빛남)
+      const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
+      for (let i = 4; i >= 1; i--) g.lineStyle(i * 3, 0xffc850, 0.12).strokeRoundedRect(4, 4, s - 8, s - 8, 12);
+      g.lineStyle(2, 0xffe6a0, 0.9).strokeRoundedRect(4, 4, s - 8, s - 8, 12);
+      const m = s / 2;
+      g.lineStyle(3, 0xffe6a0, 0.95);
+      g.lineBetween(m, s * 0.12, m, s * 0.3).lineBetween(m - s * 0.08, s * 0.16, m + s * 0.08, s * 0.26);
+      g.lineBetween(s * 0.12, m, s * 0.24, m).lineBetween(s * 0.76, m, s * 0.88, m);
+      g.lineBetween(m, s * 0.7, m, s * 0.88);
+      g.generateTexture('mod_rune', s, s);
+      g.destroy();
+    }
     if (!this.scene.textures.exists('mod_chain')) {
       const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
       g.fillStyle(0x000000, 0.35).fillRoundedRect(0, 0, s, s, 12);
@@ -122,12 +135,16 @@ export class BoardView {
     }
   }
 
-  private addOverlay(id: number, mod: 'curse' | 'chain') {
+  private addOverlay(id: number, mod: 'curse' | 'chain' | 'rune') {
     this.overlays.get(id)?.destroy();
     const img = this.scene.add.image(0, 0, `mod_${mod}`);
     this.layer.add(img);
     this.overlays.set(id, img);
     if (mod === 'curse') this.scene.tweens.add({ targets: img, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 });
+    if (mod === 'rune') {
+      img.setBlendMode(Phaser.BlendModes.ADD);
+      this.scene.tweens.add({ targets: img, alpha: 0.45, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
   }
 
   private syncOverlays() {

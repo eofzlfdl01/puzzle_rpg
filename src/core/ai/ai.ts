@@ -29,7 +29,7 @@ export function evaluateMoves(battle: Battle, actor: Participant): ScoredMove[] 
       let bigShape = false;
       for (const step of steps) {
         for (const g of step.groups) {
-          pushToChain(chain, g.type, battle.maxTier, battle.startTierOf(g.cells.length));
+          pushToChain(chain, g.type, battle.maxTier, battle.startTierOf(g.cells.length, g.runes));
           count++;
           if (et.shapes.includes(g.shape)) bigShape = true;
         }

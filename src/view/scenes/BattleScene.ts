@@ -456,6 +456,17 @@ export class BattleScene extends Phaser.Scene {
         await this.banner(`${this.battle.get(e.actor).name}이(가) 힘을 모은다!`, 0xff6a5a, 36);
         break;
       }
+      case 'echoHeld': {
+        const view = this.actors.get(e.actor);
+        if (view) this.fx.floatText(view.homeX, view.topY - 10, `잔향: ${e.name} → 다음 턴`, 0xc8b0ff, 26);
+        await wait(this, 300);
+        break;
+      }
+      case 'arrange':
+        this.fx.flash(0xffe6a0, 200);
+        await this.banner('운명이 정렬된다', 0xffe6a0, 36);
+        await this.boardView.reshuffle(e.cells);
+        break;
       case 'scramble':
         this.fx.shake(0.008, 300);
         await this.banner('보드가 뒤틀린다!', 0xd0a0ff, 36);

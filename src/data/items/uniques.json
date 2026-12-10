@@ -6,6 +6,12 @@
     "text": "검 3단계(처형) 시 적 최대 체력의 {v} 추가 피해",
     "effect": { "key": "executeMaxHpPct", "value": 0.1, "format": "pct" }
   },
+  "echo_ring": {
+    "name": "잔향의 반지",
+    "base": "silver_ring",
+    "text": "합체 줄이 2개 이상이면 마지막 효과를 다음 턴 줄 맨 앞으로 넘김 (같은 것을 맞추면 바로 합체)",
+    "effect": { "key": "lingeringEcho", "value": 1, "format": "flat" }
+  },
   "penitent_flail": {
     "name": "피의 고행자",
     "base": "spiked_mace",
